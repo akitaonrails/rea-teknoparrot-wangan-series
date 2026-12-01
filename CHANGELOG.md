@@ -6,6 +6,8 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+## 0.7.7 - 2026-12-01
+
 ### Fixed
 
 - Upgraded to `rea-launcher-sdk v0.12.8`: clicking the hub window's close
