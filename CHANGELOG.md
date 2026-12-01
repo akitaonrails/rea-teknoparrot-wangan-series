@@ -6,6 +6,15 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- Upgraded to `rea-launcher-sdk v0.12.8`: clicking the hub window's close
+  button a second time while a session is stopping (or waiting 5 seconds if
+  teardown hangs) now lets the window close instead of cancelling `WM_CLOSE`
+  indefinitely ([#4](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/4)),
+  and `watch-upstream.yml` now compares pre-release pins (such as `pcsx2x6`)
+  against the newest non-draft release instead of older stable tags (#11, #12).
+
 ## 0.7.6 - 2026-11-23
 
 ### Changed
