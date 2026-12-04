@@ -6,6 +6,8 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+## 0.7.9 - 2026-12-04
+
 ### Added
 
 - Racing wheels (`rea-launcher-sdk v0.12.10`): when a racing wheel drives the
