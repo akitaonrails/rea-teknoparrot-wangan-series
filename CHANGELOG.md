@@ -6,6 +6,8 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+## 0.7.8 - 2026-12-04
+
 ### Changed
 
 - Updated bundled Linux DXVK (`x64/d3d11.dll` and `dxgi.dll`) from `v3.1.1` to `v3.2` ([#9](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/9)).
