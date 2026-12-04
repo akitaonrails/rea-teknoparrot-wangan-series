@@ -29,6 +29,7 @@ use wangan_core::settings;
 #[derive(Default)]
 pub(crate) struct Fake {
     pub snapshot: Option<Snapshot>,
+    pub wheel_state: Option<(WheelProfile<Button>, WheelLiveDevices)>,
     pub session: Option<Session>,
     pub scanner: RefCell<Option<Scanner<Scan<Game>>>>,
 }
@@ -917,7 +918,7 @@ fn rescan_reads_the_folders_again() {
 #[test]
 fn the_controls_page_shows_the_pad_layout_and_the_live_buttons() {
     let bindings = Bindings::new(wangan_core::input::default_pad_map());
-    let v = controls_view(&two_controllers(), 4, &bindings);
+    let v = controls_view(&two_controllers(), 4, &bindings, None);
     assert_eq!(v.lines, [("Gear".to_string(), "4".to_string())]);
     assert_eq!(v.devices[0].name, "Logitech G29 Driving Force Racing Wheel");
     assert!(
@@ -984,4 +985,56 @@ fn the_window_is_not_named_like_a_game_and_its_colours_are_readable() {
     assert!(GAMES.iter().all(|g| g.title != THEME.title));
     let problems = THEME.contrast_problems();
     assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn the_controls_page_remaps_wheel_axes_and_high_buttons() {
+    use rea_launcher::wheel::{DeviceId, DeviceState, wizard};
+    let t = tempfile::tempdir().unwrap();
+    let mut h = hub(t.path(), SIZE_720, &[]);
+    let wheel_id = DeviceId {
+        name: "MOZA R3 Racing Wheel".into(),
+        vid: 0x346e,
+        pid: 0x0005,
+        guid: "030000006e3400000500000011010000".into(),
+    };
+    let resting = DeviceState {
+        axes: vec![0, 0, -32768, 32767],
+        buttons: vec![false; 127],
+    };
+    let profile = WheelProfile::guess(
+        wheel_id.clone(),
+        &resting,
+        Some((Button::GearUp, Button::GearDown)),
+    );
+    h.state_mut().backend_mut().fake.snapshot = Some(Snapshot {
+        devices: vec![DeviceInfo {
+            name: "MOZA R3 Racing Wheel".into(),
+            kind: Kind::Wheel,
+            haptic: true,
+        }],
+        driver: Some(0),
+        ..Snapshot::default()
+    });
+    h.state_mut().backend_mut().fake.wheel_state = Some((profile, vec![(wheel_id, resting)]));
+    open_tab(&mut h, Tab::Controls);
+    assert!(says(&h, "Steer: AXIS 1. Change"));
+
+    click_button(&mut h, "Shift up: BUTTON 14. Change");
+    h.run_steps((wizard::WARM_UP_TICKS as usize) + 2);
+    h.state_mut()
+        .backend_mut()
+        .fake
+        .wheel_state
+        .as_mut()
+        .unwrap()
+        .1[0]
+        .1
+        .buttons[126] = true;
+    h.run_steps(2);
+    assert!(says(&h, "Shift up: BUTTON 127. Saved."));
+
+    let paths = paths_in(t.path());
+    let ini = std::fs::read_to_string(paths.wheel_file()).unwrap();
+    assert!(WheelProfile::<Button>::from_cfg(&ini).is_some(), "{ini}");
 }

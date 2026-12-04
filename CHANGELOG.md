@@ -6,6 +6,14 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Added
+
+- Racing wheels (`rea-launcher-sdk v0.12.10`): when a racing wheel drives the
+  car, the Controls tab now shows its live wheel layout (`Steer`, `Gas`,
+  `Brake`, and every cabinet button) with interactive remapping across all 128
+  SDL / `DIJOYSTATE2` buttons, steering and pedal axes, and separate USB pedal
+  sets or button boxes (`Source::Aux`), saving to `wheel.ini`.
+
 ## 0.7.8 - 2026-12-04
 
 ### Changed
