@@ -89,8 +89,8 @@ if [ "$os" = linux ]; then
 
 	# DXVK
 	mkdir -p "$c/dxvk"
-	tar -xzf "$(fetch dxvk)" -C "$t" dxvk-3.1.1/x64/d3d11.dll dxvk-3.1.1/x64/dxgi.dll
-	cp "$t"/dxvk-3.1.1/x64/d3d11.dll "$t"/dxvk-3.1.1/x64/dxgi.dll "$c/dxvk/"
+	tar -xzf "$(fetch dxvk)" -C "$t" dxvk-3.2/x64/d3d11.dll dxvk-3.2/x64/dxgi.dll
+	cp "$t"/dxvk-3.2/x64/d3d11.dll "$t"/dxvk-3.2/x64/dxgi.dll "$c/dxvk/"
 
 	# WanganArcadeLoader: our libwal_3dxp.so, the release's OpenAL, pad database, tmp/ template
 	mkdir -p "$c/wal" "$t/wal"

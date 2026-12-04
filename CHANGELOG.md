@@ -6,6 +6,11 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Updated bundled Linux DXVK (`x64/d3d11.dll` and `dxgi.dll`) from `v3.1.1` to `v3.2` ([#9](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/9)).
+- Updated bundled Linux Wine (`Kron4ek/Wine-Builds` WoW64) from `11.22` to `11.23` ([#10](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/10)).
+
 ## 0.7.7 - 2026-12-01
 
 ### Fixed
