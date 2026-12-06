@@ -189,6 +189,41 @@ fn es3b_components(rt: &Path, c: &Components, op: &Path, host: Host) -> Vec<Op> 
     ops
 }
 
+/// Files `game`'s runtime `rt` needs to exist, made empty by
+/// [`create_empty`] and left to the game from then on.
+///
+/// `AMCUS/dl_image` is the Mucha download library's reserved-block file for
+/// the games whose auth daemon runs (MT6, 6RR). Mucha opens it without
+/// creating it: when missing, the download task fails ("open error errno=2")
+/// and the daemon then refuses the game ("Client is unauthenticated"). Given
+/// an empty file, Mucha finds the reserved block invalid and writes its own
+/// 16 KiB block there, which it reads back on the next start. That is the
+/// state the MT6 dump's file was made from (its `muchacd.log`: `size=0`,
+/// "reservedblock is invalid", then `size=16384` on later starts); 6R and
+/// 6RR dumps have no such file.
+pub fn empty_files(game: &Game, rt: &Path) -> Vec<PathBuf> {
+    match game.id {
+        GameId::Mt6 | GameId::Mt6rr => vec![rt.join("AMCUS").join("dl_image")],
+        _ => vec![],
+    }
+}
+
+/// Each of `files` made as an empty file when it does not exist and its
+/// folder does; an existing file (or link) is never touched.
+pub fn create_empty(files: &[PathBuf]) -> io::Result<()> {
+    for f in files {
+        if f.symlink_metadata().is_ok() || !f.parent().is_some_and(Path::is_dir) {
+            continue;
+        }
+        if let Err(e) = fs::OpenOptions::new().write(true).create_new(true).open(f)
+            && e.kind() != io::ErrorKind::AlreadyExists
+        {
+            return Err(e);
+        }
+    }
+    Ok(())
+}
+
 /// The launcher's files in an N2 runtime: the game's program, the loader
 /// and its temporary folder, the folders the game writes its data to.
 fn n2_components(src: &Path, rt: &Path, c: &Components) -> Vec<Op> {
@@ -481,6 +516,32 @@ mod tests {
             dll(GameId::Mt6r),
             Some(PathBuf::from("/c/op/OpenParrot64.dll"))
         );
+    }
+
+    #[test]
+    fn the_auth_games_get_an_empty_dl_image_once_and_keep_what_mucha_writes() {
+        let t = tempfile::tempdir().unwrap();
+        let rt = t.path();
+        fs::create_dir_all(rt.join("AMCUS")).unwrap();
+        let dl = rt.join("AMCUS/dl_image");
+        for id in [GameId::Mt6, GameId::Mt6rr] {
+            assert_eq!(empty_files(game(id), rt), std::slice::from_ref(&dl));
+        }
+        for id in [GameId::Mt5, GameId::Mt5dxp, GameId::Mt6r, GameId::Mt3] {
+            assert!(empty_files(game(id), rt).is_empty(), "{id:?}");
+        }
+        let files = empty_files(game(GameId::Mt6rr), rt);
+        create_empty(&files).unwrap();
+        assert_eq!(fs::read(&dl).unwrap(), b"");
+        // Mucha writes its reserved block; the next start keeps it
+        fs::write(&dl, [7u8; 16384]).unwrap();
+        create_empty(&files).unwrap();
+        assert_eq!(fs::read(&dl).unwrap(), [7u8; 16384]);
+        // no AMCUS folder (no auth daemon in that dump): nothing is made
+        let bare = t.path().join("bare");
+        fs::create_dir_all(&bare).unwrap();
+        create_empty(&empty_files(game(GameId::Mt6rr), &bare)).unwrap();
+        assert!(!bare.join("AMCUS").exists());
     }
 
     #[test]

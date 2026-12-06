@@ -142,6 +142,8 @@ pub fn prepare(
     )
     .with_context(|| format!("reading {}", entry.dir.display()))?;
     linkfarm::apply(&rt, &ops, Occupied::Keep).context("building the runtime folder")?;
+    runtime::create_empty(&runtime::empty_files(game, &rt))
+        .context("building the runtime folder")?;
     let saves_dir = paths::saves(paths, game.slug);
     let synced =
         saves::sync_before(game, &rt, &saves_dir).context("syncing card and save files")?;
