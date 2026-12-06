@@ -105,6 +105,8 @@ jobs:
           grep -n "fwrite(carData, 1, 0xE0, carSave)" "$s/openparrot/OpenParrot/src/Functions/Games/ES3X/WMMT6_LEG.cpp"
           grep -n -i "fcontext" "$s/openparrot/OpenParrot/src/Functions/Games/ES3X/WMMT6_LEG.cpp" | head -5
           grep -n "mForceFeedback\|mIcCardVender" "$s/openparrot-wmmt/OpenParrot/src/Functions/Games/ES3X/WMMT6RR.cpp" | head -5
+          grep -n "return GameExitCode();" "$s/openparrot-wmmt/OpenParrotLoader/src/main.cpp"
+          grep -n "HookHidPreparsedData();" "$s/openparrot/OpenParrot/src/Functions/Games/ES3X/WMMT6.cpp" "$s/openparrot/OpenParrot/src/Functions/Games/ES3X/WMMT6_LEG.cpp" "$s/openparrot/OpenParrot/src/Functions/Games/ES3X/WMMT6R.cpp" "$s/openparrot-wmmt/OpenParrot/src/Functions/Games/ES3X/WMMT6RR.cpp"
       - uses: microsoft/setup-msbuild@v2
       - name: Build
         shell: cmd

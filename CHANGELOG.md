@@ -6,6 +6,24 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- Maximum Tune 6, 6R and 6RR: the games' USB dongle scan walks every HID
+  device on the PC and frees a stale pointer a second time when one of them
+  cannot be opened or queried (heap corruption, `0xc0000374`). OpenParrot now
+  makes that failure safe (`patches/openparrot/0004`,
+  `patches/openparrot-wmmt/0004`). Found by reading the games' code; not yet
+  confirmed on the Windows PC that reported the crash
+  ([#3](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/3)).
+- Maximum Tune 6RR: the launcher log now shows the game's own exit code
+  (for example `0xc0000374`) instead of `1`, which OpenParrot_WMMT's loader
+  always returned (`patches/openparrot-wmmt/0003`) (#3).
+- Maximum Tune 6 and 6RR: an empty `AMCUS/dl_image` is created in the
+  runtime when missing (never overwritten), so the Mucha daemon writes its own
+  reserved block there instead of failing the download task and refusing the
+  game ("Client is unauthenticated"). The 6R and 6RR dumps have no such file
+  (#3).
+
 ## 0.7.9 - 2026-12-04
 
 ### Added

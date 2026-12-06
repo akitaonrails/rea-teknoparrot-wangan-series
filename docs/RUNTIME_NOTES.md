@@ -380,3 +380,55 @@ top-left corner** (seen on a real 4K screen in v0.5.0). Upstream
 `OpenParrot` on 6R ignores `Use Custom Resolution=1` and stays at
 `1368x768@60`. Reverted 6RR to `render_fixed() = true` (`1360×768`,
 upscaled to 4K by gamescope FSR 1).
+
+## Windows 11 heap crash in MT6/6R/6RR, issue #3 (2026-12-06)
+
+Reported on Windows 11 build 26300 (ntdll 10.0.26100.10068), v0.7.9:
+MT6, 6R and 6RR end 10-12 s in with `0xc0000374` at the same ntdll
+offset; MT5 plays. The shared ntdll offset is where the heap manager
+reports damage, not where it was done. No Windows machine here.
+
+- **What only the MT6 family runs** (imports of the five ES3B exes): only
+  MT6/6R/6RR import `SETUPAPI.dll` (and `bngrw.dll`, `Nbam_QR_Code.dll`)
+  and carry `hid.dll`/`HidD_GetPreparsedData`/`GUID_DEVINTERFACE_HID`. The
+  code (6RR `0x1409c26b0`, MT6 `0x1408bbfc0`, 6R `0x14098e760`) is the USB
+  dongle scan, run when no "SafeNet Inc. USB Key" is found: every present
+  HID interface is opened with no access, `HidD_GetPreparsedData` is called
+  without checking the result, then `HidP_GetCaps` and
+  `HidD_FreePreparsedData` on the uninitialised local. A failed call leaves
+  that pointer as it was (Wine's and ReactOS's `hid.dll`), so the previous
+  interface's block is freed twice. That depends on the PC's HID devices;
+  the box shows no HID devices to Wine, so the loop never runs here.
+  `patches/openparrot/0004` and `patches/openparrot-wmmt/0004` hook the
+  three `hid.dll` exports so a failed call yields NULL and NULL is refused or
+  ignored. Checked with a Wine test program that repeats the sequence on a
+  device that cannot be opened (`.work/hidtest/`): without the hook the stale
+  pointer survives, with it the pointer is NULL and nothing is freed.
+  **Not confirmed as the reporter's crash.**
+- **Heap checks under Wine** (`WINEDEBUG=warn+heap`, then IFEO
+  `GlobalFlag=0x70` for `wmn6r.exe`: tail, free and parameter checking),
+  90 s each, headless: MT6, 6R, 6RR boot to attract with no `heap` message.
+- **Our patches** (read again for heap misuse): 0001 closes only the files
+  it opened, 0002 writes one slot inside the 0x128-byte boost.context frame
+  the game just made, 0003 opens and closes one registry key, the 6RR seed
+  writes a static array with `fopen`/`fclose`. None allocates or frees heap
+  memory the game sees.
+- **After the fixes** (self-built DLLs with all patches, `+loaddll`,
+  headless, 100 s each): MT6, 6R, 6RR boot and keep polling the I/O board
+  to the end (`hid.dll` loaded by OpenParrot for the hooks); a fresh 6RR
+  runtime got the empty `dl_image` from the launcher and Mucha filled it.
+  Not run: a race, and anything on Windows.
+- **Exit code**: OpenParrot_WMMT's loader (6RR) returned 1 whatever the game
+  did; `patches/openparrot-wmmt/0003` returns the game process's exit code.
+  Wine, stand-in game ending with `0xC0000374`/`0x2A`/`0`: before 1/1/1,
+  after 116/42/0 (Linux shows the low byte). teknogods' loader (MT5-6R)
+  already returned the code.
+- **`AMCUS/dl_image`**: Mucha's reserved-block file
+  (`dtcfg-dl_image_path=.\dl_image`, written into `AMConfig.ini` by both
+  AMAuthd hooks). The MT6 dump's copy is 16 KiB of encrypted, cabinet-made
+  state; its `muchacd.log` shows the first start with an empty file
+  (`size=0`, "reservedblock is invalid") and later starts reading
+  `size=16384`. 6RR without the file: `open error errno=2`, then "Client is
+  unauthenticated". With an empty file (launcher, since this change): Mucha
+  writes its 16384-byte block, reads it back on the next start, no
+  unauthenticated error.

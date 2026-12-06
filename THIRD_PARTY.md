@@ -7,8 +7,8 @@ points the launcher at their own dumps; the launcher reads them in place.
 
 | Component | What it does here | Licence | Source / pin |
 |---|---|---|---|
-| OpenParrot (teknogods) | Loader and game patches for Maximum Tune 5, 5DX+, 6, 6R (dongle/card emulation: owner decision 2026-11-13, see `docs/RESEARCH.md`) | GPL-3.0 | `OpenParrot64.dll`, `OpenParrotLoader64.exe` built in the release workflow with MSVC from fc8ba63 (`packaging/sources.sh`) + `patches/openparrot/0001-0002`; `iDmacDrv64.dll` from the release asset `OpenParrotx64.zip` sha256 `7da6b385b670734447fc1a56a13fb28361d517b0a4d7a56b24b2ec5c156ae5c0` (`packaging/components.pins`) |
-| OpenParrot_WMMT (valkyrieasyraf) | The Maximum Tune 6RR module | GPL-3.0 | built the same way from a89d064 + `patches/openparrot-wmmt/0001` |
+| OpenParrot (teknogods) | Loader and game patches for Maximum Tune 5, 5DX+, 6, 6R (dongle/card emulation: owner decision 2026-11-13, see `docs/RESEARCH.md`) | GPL-3.0 | `OpenParrot64.dll`, `OpenParrotLoader64.exe` built in the release workflow with MSVC from fc8ba63 (`packaging/sources.sh`) + `patches/openparrot/0001-0004`; `iDmacDrv64.dll` from the release asset `OpenParrotx64.zip` sha256 `7da6b385b670734447fc1a56a13fb28361d517b0a4d7a56b24b2ec5c156ae5c0` (`packaging/components.pins`) |
+| OpenParrot_WMMT (valkyrieasyraf) | The Maximum Tune 6RR module | GPL-3.0 | built the same way from a89d064 + `patches/openparrot-wmmt/0001-0004` |
 | OpenBanapass (ProjectAsakura), as `bngrw.dll` in the OpenParrot package | Card reader stand-in | MIT | same archive |
 | DXVK 3.2 | Direct3D 11 on Vulkan under Wine (Linux package) | zlib | `dxvk-3.2.tar.gz` sha256 `17449ed21602377971289eb2984750699825ac1bac3bbfa2426b2bba0f355692` |
 | WanganArcadeLoader (vixen256) | Runs Maximum Tune 3 / 3DX+ natively on Linux (dongle/card emulation: same owner decision) | GPL-3.0 | `libwal_3dxp.so` built from d3fc426 with `patches/wal/0001` (input block) by `scripts/build-wal.sh` on Debian bookworm; `libopenal.so`, `gamecontrollerdb.txt`, `tmp/` from release `0.5.1` `dist.zip` sha256 `3b04a845015caecbac610ec530cc35bd26ab4a1d2da718c9392fbb92bcbe66c1` |
