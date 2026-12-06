@@ -6,6 +6,8 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+## 0.7.10 - 2026-12-06
+
 ### Fixed
 
 - Maximum Tune 6, 6R and 6RR: the games' USB dongle scan walks every HID
