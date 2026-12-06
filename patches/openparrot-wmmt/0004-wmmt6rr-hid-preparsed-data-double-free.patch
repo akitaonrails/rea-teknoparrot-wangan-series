@@ -1,0 +1,141 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: REA <rea@localhost>
+Date: Sun, 6 Dec 2026 14:31:05 -0300
+Subject: [PATCH] WMMT6 family: make a failed HidD_GetPreparsedData safe in the
+ dongle scan
+
+WMMT6, 6R and 6RR scan every present HID interface (GUID_DEVINTERFACE_HID)
+to count vendor-defined devices (usage page 0xFF00, usage 1) when no
+"SafeNet Inc. USB Key" is present. Per interface the game opens the path
+with no access rights, calls HidD_GetPreparsedData without checking the
+result, then HidP_GetCaps and HidD_FreePreparsedData on its uninitialised
+local pointer. When an interface cannot be opened or queried, hid.dll
+leaves that pointer unchanged: stack garbage on the first interface, or
+the previous interface's already freed block, which is then freed a
+second time (heap corruption, 0xC0000374, on Windows). MT5 and 5DX+ have
+no such scan.
+
+Hook the three hid.dll exports: a failed HidD_GetPreparsedData stores
+NULL, HidP_GetCaps refuses NULL with zeroed caps and
+HIDP_STATUS_INVALID_PREPARSED_DATA, HidD_FreePreparsedData ignores NULL.
+Successful calls are unchanged.
+---
+ .../Games/ES3X/HidPreparsedDataFix.cpp        | 75 +++++++++++++++++++
+ .../Games/ES3X/HidPreparsedDataFix.h          |  5 ++
+ .../src/Functions/Games/ES3X/WMMT6RR.cpp      |  2 +
+ 3 files changed, 82 insertions(+)
+ create mode 100644 OpenParrot/src/Functions/Games/ES3X/HidPreparsedDataFix.cpp
+ create mode 100644 OpenParrot/src/Functions/Games/ES3X/HidPreparsedDataFix.h
+
+diff --git a/OpenParrot/src/Functions/Games/ES3X/HidPreparsedDataFix.cpp b/OpenParrot/src/Functions/Games/ES3X/HidPreparsedDataFix.cpp
+new file mode 100644
+index 0000000..10139e2
+--- /dev/null
++++ b/OpenParrot/src/Functions/Games/ES3X/HidPreparsedDataFix.cpp
+@@ -0,0 +1,75 @@
++#include <StdInc.h>
++#include "MinHook.h"
++#include "HidPreparsedDataFix.h"
++
++// WMMT6, 6R and 6RR scan every present HID interface (SetupDi* with
++// GUID_DEVINTERFACE_HID) to count vendor-defined devices (usage page 0xFF00,
++// usage 1) when no "SafeNet Inc. USB Key" is found. For each interface the
++// game does, through hid.dll entry points it resolves itself:
++//
++//   h = CreateFileW(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, ...);
++//   HidD_GetPreparsedData(h, &pp);      // result not checked
++//   HidP_GetCaps(pp, &caps);
++//   ...
++//   HidD_FreePreparsedData(pp);         // always
++//
++// with `pp` an uninitialised local. When an interface cannot be opened or
++// queried (any HID device that refuses the call), HidD_GetPreparsedData fails
++// and leaves `pp` as it was: stack garbage on the first interface, or the
++// previous interface's pointer, already freed, which HidD_FreePreparsedData
++// then frees a second time (heap corruption, 0xC0000374, on Windows).
++// MT5 and 5DX+ have no such scan.
++//
++// The hooks below keep every successful call unchanged; on a failed
++// HidD_GetPreparsedData they store NULL, and a NULL preparsed-data pointer is
++// then refused (HidP_GetCaps fills zero caps and returns
++// HIDP_STATUS_INVALID_PREPARSED_DATA) or ignored (HidD_FreePreparsedData)
++// instead of being dereferenced or freed.
++
++typedef BOOLEAN(__stdcall* HidD_GetPreparsedData_t)(HANDLE, PVOID*);
++typedef BOOLEAN(__stdcall* HidD_FreePreparsedData_t)(PVOID);
++typedef LONG(__stdcall* HidP_GetCaps_t)(PVOID, PVOID);
++
++static HidD_GetPreparsedData_t g_origGetPreparsedData;
++static HidD_FreePreparsedData_t g_origFreePreparsedData;
++static HidP_GetCaps_t g_origGetCaps;
++
++// sizeof(HIDP_CAPS) and HIDP_STATUS_INVALID_PREPARSED_DATA (hidpi.h)
++static const size_t HidpCapsSize = 64;
++static const LONG HidpStatusInvalidPreparsedData = (LONG)0xC0110001;
++
++static BOOLEAN __stdcall GetPreparsedDataHook(HANDLE device, PVOID* preparsedData)
++{
++	BOOLEAN ok = g_origGetPreparsedData(device, preparsedData);
++	if (!ok && preparsedData)
++		*preparsedData = nullptr;
++	return ok;
++}
++
++static BOOLEAN __stdcall FreePreparsedDataHook(PVOID preparsedData)
++{
++	if (!preparsedData)
++		return FALSE;
++	return g_origFreePreparsedData(preparsedData);
++}
++
++static LONG __stdcall GetCapsHook(PVOID preparsedData, PVOID capabilities)
++{
++	if (!preparsedData)
++	{
++		if (capabilities)
++			memset(capabilities, 0, HidpCapsSize);
++		return HidpStatusInvalidPreparsedData;
++	}
++	return g_origGetCaps(preparsedData, capabilities);
++}
++
++void HookHidPreparsedData()
++{
++	// the game loads hid.dll itself later; hook its exports now
++	if (!LoadLibraryW(L"hid.dll"))
++		return;
++	MH_CreateHookApi(L"hid.dll", "HidD_GetPreparsedData", GetPreparsedDataHook, (void**)&g_origGetPreparsedData);
++	MH_CreateHookApi(L"hid.dll", "HidD_FreePreparsedData", FreePreparsedDataHook, (void**)&g_origFreePreparsedData);
++	MH_CreateHookApi(L"hid.dll", "HidP_GetCaps", GetCapsHook, (void**)&g_origGetCaps);
++}
+diff --git a/OpenParrot/src/Functions/Games/ES3X/HidPreparsedDataFix.h b/OpenParrot/src/Functions/Games/ES3X/HidPreparsedDataFix.h
+new file mode 100644
+index 0000000..2343ae4
+--- /dev/null
++++ b/OpenParrot/src/Functions/Games/ES3X/HidPreparsedDataFix.h
+@@ -0,0 +1,5 @@
++#pragma once
++
++// Makes hid.dll's preparsed-data calls safe for the WMMT6 family's USB
++// dongle scan (see HidPreparsedDataFix.cpp). Call before MH_EnableHook.
++void HookHidPreparsedData();
+diff --git a/OpenParrot/src/Functions/Games/ES3X/WMMT6RR.cpp b/OpenParrot/src/Functions/Games/ES3X/WMMT6RR.cpp
+index 19ff0fa..0f4c41b 100644
+--- a/OpenParrot/src/Functions/Games/ES3X/WMMT6RR.cpp
++++ b/OpenParrot/src/Functions/Games/ES3X/WMMT6RR.cpp
+@@ -2,6 +2,7 @@
+ #include "Utility/InitFunction.h"
+ #include "Functions/Global.h"
+ #include "MinHook.h"
++#include "HidPreparsedDataFix.h"
+ #include <Utility/Hooking.Patterns.h>
+ #include <thread>
+ #include <iostream>
+@@ -769,6 +770,7 @@ static InitFunction Wmmt6RRFunc([]() {
+ 		SkipTerminalLinkWait(imageBase);
+ 	}
+ 
++	HookHidPreparsedData();
+ 	MH_EnableHook(MH_ALL_HOOKS);
+ 	}, GameID::WMMT6RR);
+ #endif
