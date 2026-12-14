@@ -6,6 +6,8 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-14
+
 ### Changed
 
 - Updated `rea-launcher-sdk` from `v0.12.10` to `v0.15.0`. Besides the pad
