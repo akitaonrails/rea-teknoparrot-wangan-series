@@ -8,8 +8,8 @@
 # Upstream rebuilds this asset in place, so the mirror copy is the fallback.
 openparrot-x64 https://github.com/teknogods/OpenParrot/releases/download/OpenParrotx64/OpenParrotx64.zip 7da6b385b670734447fc1a56a13fb28361d517b0a4d7a56b24b2ec5c156ae5c0 https://github.com/akitaonrails/rea-teknoparrot-wangan-series/releases/download/thirdparty/OpenParrotx64.zip mirror
 
-# DXVK 3.2 (zlib): Direct3D 11 on Vulkan under Wine (Linux package only).
-dxvk https://github.com/doitsujin/dxvk/releases/download/v3.2/dxvk-3.2.tar.gz 17449ed21602377971289eb2984750699825ac1bac3bbfa2426b2bba0f355692 mirror
+# DXVK 3.2.1 (zlib): Direct3D 11 on Vulkan under Wine (Linux package only).
+dxvk https://github.com/doitsujin/dxvk/releases/download/v3.2.1/dxvk-3.2.1.tar.gz 18798917339c189a6b310f7f72a52fb85bbffc3b2c947b7934b5d271e522405c mirror
 
 # WanganArcadeLoader 0.5.1 dist (GPL-3.0): libopenal.so, gamecontrollerdb.txt
 # and the tmp/ template (Linux package only; libwal_3dxp.so is built from source).

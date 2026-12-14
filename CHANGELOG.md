@@ -6,6 +6,13 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Updated bundled Linux DXVK (`x64/d3d11.dll` and `dxgi.dll`) from `v3.2` to
+  `v3.2.1`, a bugfix release (shader compiler lock-up, WebView2 start-up and
+  D3D9 launcher regressions fixed upstream)
+  ([#14](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/14)).
+
 ## 0.7.10 - 2026-12-06
 
 ### Fixed
