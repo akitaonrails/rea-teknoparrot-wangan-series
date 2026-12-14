@@ -6,6 +6,8 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+## 0.8.1 - 2026-12-14
+
 ### Changed
 
 - The Linux package now bundles NVIDIA's Cg compiler (`components/cg/cgc`,
