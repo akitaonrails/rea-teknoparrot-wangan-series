@@ -13,6 +13,15 @@ All notable changes to this launcher. The format follows
   D3D9 launcher regressions fixed upstream)
   ([#14](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/14)).
 
+### Fixed
+
+- The weekly upstream watch matches pcsx2x6's Linux AppImage and Windows 7z
+  by pattern (`pcsx2x6-*-linux-appimage-x64-Qt.AppImage`,
+  `pcsx2x6-*-windows-x64-Qt.7z`) instead of names with v0.2.22 baked in, which
+  no newer release could match
+  ([#16](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/16),
+  [#17](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/17)).
+
 ## 0.7.10 - 2026-12-06
 
 ### Fixed
