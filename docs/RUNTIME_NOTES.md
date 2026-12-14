@@ -433,7 +433,6 @@ reports damage, not where it was done. No Windows machine here.
   writes its 16384-byte block, reads it back on the next start, no
   unauthenticated error.
 
-<<<<<<< HEAD
 ## DXVK 3.2.1 and pcsx2x6 v0.3.0 (2026-12-14, #14, #16, #17)
 
 Release build of the launcher, `--linux --play <game> --headless --no-input
@@ -455,8 +454,7 @@ gone; no process was left over. Not caused by these updates.
 
 Not run: a race, coins or a pad with either new version; the Windows
 package; MT3/3DX+ (no DXVK there).
-||||||| parent of d3463ea (fix(n2): rebuild MT3/3DX+ effect shaders for Mesa with cgc)
-=======
+
 ## N2 effect shaders on Mesa (#13, 2026-12-14)
 
 Report: 3DX+ on Linux, Radeon RX 9070 XT, the picture going black and back
@@ -474,7 +472,8 @@ launcher, which never runs `start.sh` and linked `data/` to the dump, did
 not, until this change.
 
 Checked headless (no window), Mesa 26.3.1, nvidia-cg-toolkit 3.1-8's `cgc`
-(Arch package, signature checked, unpacked into `.work/`, not installed):
+(Arch package, signature checked, unpacked into `.work/`, not installed;
+since 0.8.1 the package bundles the same build, below):
 
 | Check | Dump's programs | Rebuilt by `cgc` |
 |---|---|---|
@@ -496,4 +495,65 @@ picture on NVIDIA (this box's 32-bit NVIDIA GL is 615.78.08 against a
 run on the GPU here: `GLFW Error: GLX: Failed to create context: BadValue`).
 That the refused programs are the reporter's black flashes is likely, not
 seen.
->>>>>>> d3463ea (fix(n2): rebuild MT3/3DX+ effect shaders for Mesa with cgc)
+
+## Bundled `cgc` (#13, 2026-12-14)
+
+The owner approved bundling the Cg compiler so players on AMD or Intel
+graphics don't install `nvidia-cg-toolkit`. Only the Linux package ships
+it: MT3/3DX+ are Linux games (`Route::NativeN2` is blocked on Windows), so
+the Windows build never rebuilds shaders and needs no `cgc.exe`.
+
+- **Pin**: `Cg-3.1_April2012_x86_64.tgz` from developer.download.nvidia.com,
+  sha256 `e8ff01e6…9878` (md5 `88ba727c…4762`, the one Arch's PKGBUILD
+  pins). The February 2012 archive (`Cg-3.1_February2012_x86_64.tgz`,
+  sha256 `cbe55228…8e6f`) holds `cgc` 3.1.0010; April's is 3.1.0013, the
+  last Cg release and the build v0.8.0 was checked with, so April is pinned.
+- **What ships**: `usr/bin/cgc` only, byte for byte (sha256 `cea353a0…5c68`),
+  as `components/cg/cgc`. Its `NEEDED` entries are `libc.so.6`,
+  `ld-linux-x86-64.so.2`, `libm.so.6` and `libpthread.so.0`: it doesn't
+  load `libCg.so`/`libCgGL.so` or any GL/GLUT library, so nothing else is
+  needed (its newest symbol version is `GLIBC_2.2.5`; `ldd` in the `gaming` box,
+  Arch, glibc 2.44: all resolved; `cgc -v` runs with
+  an empty environment). The game's own 32-bit `libCg.so` stays the dump's.
+- **Licence**: `usr/local/Cg/docs/license.txt` ("License For Customer Use
+  of NVIDIA Software"), shipped as `licenses/cg-toolkit/license.txt`.
+  2.1.1: "Customer may use, reproduce, distribute, publicly display and
+  publicly perform the SOFTWARE." 2.1.2 No Modification: "The SOFTWARE may
+  be redistributed providing that distributed Cg compiler and runtime
+  binaries are unmodified, except for decompression and compression." The
+  package copies `cgc` unmodified (not stripped), keeps the licence text and
+  NVIDIA's notices; the other limitations (no reverse engineering, no
+  rental, no support from NVIDIA) are about use, not shipping. February's
+  and April's licence texts are identical.
+- **Which `cgc`**: the bundled one first, else `cgc` on PATH (a build from
+  source, or a package missing `components/cg`), else the dump's programs
+  stay and the log says so. Bundled first because it is the build checked
+  here and every distribution ships the same binary (Cg is discontinued), so
+  an installed one can't be newer.
+
+Checked headless, the bundled `cgc` (from the pinned archive) on both dumps,
+read-only, output into `.work/`:
+
+| Check | MT3 (Export) | MT3DX+ (EXP) |
+|---|---|---|
+| `.cg` sources rebuilt with `start.sh`'s arguments | 19 → 38 programs, 0 failures | 19 → 38, 0 failures |
+| Rebuilt programs with an `OPTION NV_` line | 0 | 0 |
+| `glProgramStringARB`, surfaceless EGL, Mesa 26.3.1 llvmpipe | 38 of 38 load | 38 of 38 load |
+| The dump's own programs, same check | | 30 of 30 refused |
+| Bundled `cgc`'s output against Arch's (stripped) build | 76 of 76 programs byte-identical | |
+
+The launcher itself (debug build, `--linux --play mt3dxp --headless
+--no-input`, `PATH=/usr/bin:/bin` with no `cgc` on it, `WANGAN_COMPONENTS`
+with `cg/cgc` from the pinned archive, a fresh data folder, audio drivers
+off): `launcher.log` says `shaders: 38 effect programs rebuilt with
+…/components/cg/cgc for any graphics card`, the runtime's 30 `.fp`/`.vp`
+plus the 8 new ones are real files, the dump's links stay for the `.cg`
+sources. A second run (programs already rebuilt, cgc not run again) on
+Mesa llvmpipe with `MESA_DEBUG=1`, 70 s: no `glProgramString` error in the
+session log; with no input the game stayed on its link-check screen, so
+this run is not the attract-mode comparison above (that one used Arch's
+`cgc`, whose 76 programs are byte-identical to the bundled one's).
+
+Not checked: the game on AMD or Intel hardware (still llvmpipe only), and
+the mirror copy (`thirdparty` release), which has to be uploaded before the
+fallback URL works.

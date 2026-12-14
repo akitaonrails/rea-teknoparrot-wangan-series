@@ -8,7 +8,8 @@
 //!   (Wine, Linux only), `launcher.log` and each game's `<game>.log`;
 //! - components (`$WANGAN_COMPONENTS`, else `components/` beside the
 //!   program): `openparrot/`, `openparrot-6rr/`, `dxvk/`, `io/`, `wal/`,
-//!   `pcsx2x6/`, `art/`, and on Linux the bundled `wine/`;
+//!   `pcsx2x6/`, `art/`, and on Linux the bundled `wine/` and `cg/`
+//!   (NVIDIA's Cg compiler `cgc`, for MT3/3DX+'s effect shaders);
 //! - Wine (Linux): `$WANGAN_WINE` (a Wine folder with `bin/wine`), else the
 //!   package's `components/wine/`, else `wine` from PATH.
 
@@ -81,6 +82,17 @@ pub fn pick_wine(env: Option<PathBuf>, components: &Path) -> Option<PathBuf> {
         .then_some(bundled)
 }
 
+/// The Cg compiler that rebuilds MT3/3DX+'s effect shaders (Linux): the
+/// package's `components/cg/cgc` when it is there, else `on_path()` (a
+/// `cgc` the player installed, e.g. nvidia-cg-toolkit), else none. The
+/// bundled one goes first: it is the build the launcher was checked with
+/// (Cg 3.1.0013, the last release; distributions ship the same binary).
+#[cfg(unix)]
+pub fn pick_cgc(components: &Path, on_path: impl FnOnce() -> Option<PathBuf>) -> Option<PathBuf> {
+    let bundled = components.join("cg").join("cgc");
+    bundled.is_file().then_some(bundled).or_else(on_path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -103,6 +115,30 @@ mod tests {
             Some(PathBuf::from("/opt/wine"))
         );
         assert_eq!(pick_wine(Some("".into()), &comps), Some(comps.join("wine")));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cgc_is_the_bundled_one_then_path() {
+        let t = tempfile::tempdir().unwrap();
+        let comps = t.path().join("components");
+        let path_cgc = || Some(PathBuf::from("/usr/bin/cgc"));
+        assert_eq!(pick_cgc(&comps, || None), None, "none anywhere");
+        assert_eq!(
+            pick_cgc(&comps, path_cgc),
+            Some(PathBuf::from("/usr/bin/cgc")),
+            "nothing bundled: the installed one"
+        );
+        std::fs::create_dir_all(comps.join("cg/cgc")).unwrap();
+        assert_eq!(
+            pick_cgc(&comps, path_cgc),
+            Some(PathBuf::from("/usr/bin/cgc")),
+            "a folder named cgc is not the compiler"
+        );
+        std::fs::remove_dir(comps.join("cg/cgc")).unwrap();
+        std::fs::write(comps.join("cg/cgc"), b"").unwrap();
+        assert_eq!(pick_cgc(&comps, path_cgc), Some(comps.join("cg/cgc")));
+        assert_eq!(pick_cgc(&comps, || None), Some(comps.join("cg/cgc")));
     }
 
     #[test]

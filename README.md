@@ -69,14 +69,13 @@ player runs into, especially on Linux, and what the launcher does about it
   | Wangan Midnight R | Namco System 246 | pcsx2x6 (bundled); needs the System 246 BIOS | plays, up to 4K | not yet |
 
 - **Linux**: gamescope, a Vulkan driver, 32-bit OpenGL for MT3/3DX+ (Arch:
-  `lib32-nvidia-utils` or `lib32-mesa`; Debian/Ubuntu: `libgl1:i386`); on
-  AMD or Intel graphics also NVIDIA's Cg compiler `cgc` for MT3/3DX+ (Arch:
-  `nvidia-cg-toolkit`; Debian/Ubuntu: `nvidia-cg-toolkit`, non-free), which
-  rebuilds the games' NVIDIA-only effect shaders in the runtime; and
+  `lib32-nvidia-utils` or `lib32-mesa`; Debian/Ubuntu: `libgl1:i386`), and
   GStreamer's libav plugin for the intro movies (Arch: `gst-libav`;
   Debian/Ubuntu: `gstreamer1.0-libav`). bubblewrap, when installed, keeps
   your game folders read-only while a game runs. Wine, DXVK, the loaders,
-  pcsx2x6 and SDL2 come with the package.
+  pcsx2x6, SDL2 and NVIDIA's Cg compiler `cgc` come with the package (`cgc`
+  rebuilds MT3/3DX+'s NVIDIA-only effect shaders in the runtime so they
+  work on AMD and Intel graphics; you don't need `nvidia-cg-toolkit`).
 - **Windows**: Windows 10 or 11.
 - A pad or a wheel. The keyboard works for menus.
 
@@ -273,7 +272,8 @@ Wine prefix fixes and the loader patches are this launcher's own.
 
 Built on OpenParrot (teknogods), OpenParrot_WMMT (valkyrieasyraf),
 OpenBanapass (ProjectAsakura), WanganArcadeLoader (vixen256), pcsx2x6 and
-Proverb (PS2Homebrew-arcade), DXVK, Wine, SDL and the TeknoParrotUI source;
+Proverb (PS2Homebrew-arcade), DXVK, Wine, SDL, NVIDIA's Cg compiler and the
+TeknoParrotUI source;
 Barlow fonts (Jeremy Tribby, SIL OFL);
 [rea-launcher-sdk](https://github.com/akitaonrails/rea-launcher-sdk). The
 full list is in [THIRD_PARTY.md](THIRD_PARTY.md). Thanks to the Wangan

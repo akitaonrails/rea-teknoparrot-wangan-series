@@ -7,16 +7,17 @@
 //! parser is shared by radeonsi, iris and llvmpipe). WanganArcadeLoader's
 //! own `start.sh` rebuilds every program from the dump's `.cg` source with
 //! `cgc -profile arbfp1 … -entry p_main` / `arbvp1 … -entry v_main`; the
-//! launcher does the same into the runtime (never into the dump) when
-//! `cgc` (nvidia-cg-toolkit) is installed. docs/RUNTIME_NOTES.md, "N2
-//! effect shaders on Mesa".
+//! launcher does the same into the runtime (never into the dump) with the
+//! `cgc` its Linux package bundles (NVIDIA Cg Toolkit 3.1), or an installed
+//! one. docs/RUNTIME_NOTES.md, "N2 effect shaders on Mesa".
 
 /// The shader folder, relative to the game folder and the runtime.
 pub const DIR: &str = "data/shader";
 
 /// What the session log says when programs still need rebuilding and
-/// `cgc` isn't installed.
-pub const NO_CGC: &str = "shaders: cgc not found, the game's effect shaders stay NVIDIA-only (on AMD or Intel graphics install nvidia-cg-toolkit)";
+/// there is no `cgc`: neither the package's `components/cg/cgc` nor one
+/// on PATH (a build from source, or a package missing its components).
+pub const NO_CGC: &str = "shaders: cgc not found (components/cg/cgc or PATH), the game's effect shaders stay NVIDIA-only";
 
 /// One `cgc` run: `source` (a `.cg` file name) into `out` (a file name in
 /// the runtime's shader folder).

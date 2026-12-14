@@ -91,6 +91,7 @@ the 4K multi-monitor span; .NET Framework 4.6.2 via winetricks; the native
 | [ProjectAsakura/Bayshore](https://github.com/ProjectAsakura/Bayshore) (+ 5DX+, 6R, 6RR forks) | AGPL-3.0 | 2025-12 | local save/network server for 5DX+, 6, 6R, 6RR | TypeScript/Node; would replace TeknoParrot's subscription saves on 6RR | candidate |
 | [ProjectAsakura/OpenBanapass](https://github.com/ProjectAsakura/OpenBanapass) | MIT | 2023-09 | card reader DLL for WMMT6 | | candidate |
 | [PS2Homebrew-arcade/pcsx2x6](https://github.com/PS2Homebrew-arcade/pcsx2x6) | GPL-3.0 | 2026-11 | Namco System 246/256 incl. **Wangan Midnight R (NM00005)** | official **Linux AppImage** and Windows builds; needs System 246 BIOS | candidate (blocked on BIOS) |
+| [NVIDIA Cg Toolkit 3.1](https://developer.nvidia.com/cg-toolkit) (April 2012) | NVIDIA "License For Customer Use": 2.1.1 allows use, reproduction and distribution; redistributed compiler and runtime binaries must be unmodified | discontinued 2012 (3.1.0013 is the last) | `cgc`, which WanganArcadeLoader's `start.sh` runs to rebuild MT3/3DX+'s NVIDIA-only effect shaders for Mesa (#13) | x86_64 `cgc` needs only glibc (no `libCg.so`); the same build Arch packages as `nvidia-cg-toolkit` 3.1-8 | bundled, unmodified, with its licence (owner approval 2026-12-14) |
 | TeknoParrot (core + UI) | closed core | active | all nine | Windows/.NET under Wine; prior attempt parked | fallback only |
 | Cxbx-Reloaded (TeknoParrot build) | GPL-2.0 upstream | | WMMT1 (Chihiro) | Windows only; Chihiro support is TP-patched | needs a Wine probe |
 

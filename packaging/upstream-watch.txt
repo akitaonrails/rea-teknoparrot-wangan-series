@@ -8,3 +8,5 @@ wine Kron4ek/Wine-Builds wine-*-amd64-wow64.tar.xz skip=*-rc*
 pcsx2x6 PS2Homebrew-arcade/pcsx2x6 pcsx2x6-*-linux-appimage-x64-Qt.AppImage
 pcsx2x6-win PS2Homebrew-arcade/pcsx2x6 pcsx2x6-*-windows-x64-Qt.7z
 proverb PS2Homebrew-arcade/proverb proverb.zip
+# cg-toolkit (NVIDIA Cg Toolkit 3.1) is not watched: it isn't on GitHub, and
+# NVIDIA discontinued Cg in 2012 (3.1 April 2012 is the last release).

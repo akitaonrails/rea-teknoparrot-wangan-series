@@ -161,7 +161,8 @@ pub fn prepare(
         let libso = runtime::plan_libso(&entry.dir.join("libso"), &rt.join("libso"))?;
         linkfarm::apply(&rt, &libso, Occupied::Keep)?;
         link_nvidia_glx32(&rt.join("glfix"))?;
-        if let Some(line) = rebuild_shaders(&entry.dir, &rt, which("cgc").as_deref())
+        let cgc = paths::pick_cgc(&paths.components, || which("cgc"));
+        if let Some(line) = rebuild_shaders(&entry.dir, &rt, cgc.as_deref())
             .context("rebuilding the game's shaders")?
         {
             say_launcher(paths, &line);
@@ -1046,6 +1047,91 @@ mod tests {
             rebuild_shaders(&t.path().join("none"), &rt, None).unwrap(),
             None
         );
+    }
+
+    /// A player with the Linux package on AMD graphics, no `cgc`
+    /// installed: preparing MT3DX+ rebuilds the shaders with the package's
+    /// `components/cg/cgc`.
+    #[cfg(unix)]
+    #[test]
+    fn n2_prepare_rebuilds_shaders_with_the_bundled_cgc() {
+        use rea_launcher::library::Found;
+        let t = tempfile::tempdir().unwrap();
+        let (dump, _) = n2_shader_runtime(t.path());
+        fs::create_dir_all(dump.join("libso")).unwrap();
+        let game = catalog::by_slug("mt3dxp").unwrap();
+        fs::write(dump.join(game.main_file), b"").unwrap();
+        let bgm = dump.join("data/sound/bgm/maxi3");
+        fs::create_dir_all(&bgm).unwrap();
+        fs::write(bgm.join("sys_04.wav"), b"").unwrap();
+        let comps = t.path().join("components");
+        for f in [
+            "wal/libwal_3dxp.so",
+            "wal/libopenal.so",
+            "wal/gamecontrollerdb.txt",
+            "wal/tmp/config.toml",
+        ] {
+            fs::create_dir_all(comps.join(f).parent().unwrap()).unwrap();
+            fs::write(comps.join(f), b"").unwrap();
+        }
+        fs::create_dir_all(comps.join("cg")).unwrap();
+        let bundled = fake_cgc(&comps.join("cg"));
+        let paths = HubPaths {
+            data: t.path().join("data"),
+            components: comps.clone(),
+            dev_assets: None,
+        };
+        let entry = Entry {
+            file: dump.join(game.main_file),
+            dir: dump.clone(),
+            found: Found::Known {
+                game,
+                edition: &game.editions[0],
+            },
+        };
+        let prepared = prepare(&paths, game, &entry, &Settings::default()).unwrap();
+        let glow = prepared.runtime.join("data/shader/glow.fp");
+        assert!(fs::symlink_metadata(&glow).unwrap().is_file());
+        assert!(fs::read_to_string(&glow).unwrap().contains("# rebuilt"));
+        let log = fs::read_to_string(paths.log()).unwrap();
+        assert!(
+            log.contains(&format!("rebuilt with {}", bundled.display())),
+            "{log}"
+        );
+    }
+
+    /// The real compiler, when there is one: `$WANGAN_TEST_CGC` (e.g. the
+    /// package's `components/cg/cgc`), else `cgc` on PATH. Skipped without.
+    #[cfg(unix)]
+    #[test]
+    fn n2_shaders_rebuilt_by_the_real_cgc() {
+        let Some(cgc) = std::env::var_os("WANGAN_TEST_CGC")
+            .map(PathBuf::from)
+            .or_else(|| which("cgc"))
+        else {
+            eprintln!("skipped: no cgc (set WANGAN_TEST_CGC)");
+            return;
+        };
+        let t = tempfile::tempdir().unwrap();
+        let (src, rt) = n2_shader_runtime(t.path());
+        // a synthetic effect with both entry points (no game bytes)
+        let effect = "struct V { float4 pos : POSITION; float2 uv : TEXCOORD0; };\n\
+             V v_main(float4 pos : POSITION, float2 uv : TEXCOORD0, uniform float4x4 mvp) {\n\
+             V o; o.pos = mul(mvp, pos); o.uv = uv; return o; }\n\
+             float4 p_main(float2 uv : TEXCOORD0, uniform sampler2D tex, uniform float k) : COLOR {\n\
+             return tex2D(tex, uv) * k; }\n";
+        for s in ["glow", "blur"] {
+            fs::write(src.join(format!("data/shader/{s}.cg")), effect).unwrap();
+        }
+        let line = rebuild_shaders(&src, &rt, Some(&cgc)).unwrap().unwrap();
+        assert!(line.contains("4 effect programs rebuilt"), "{line}");
+        assert!(!line.contains("kept as shipped"), "{line}");
+        for f in ["glow.fp", "glow.vp", "blur.fp", "blur.vp"] {
+            let at = rt.join("data/shader").join(f);
+            assert!(fs::symlink_metadata(&at).unwrap().is_file(), "{f}");
+            let program = fs::read(&at).unwrap();
+            assert!(wangan_core::shaders::portable(&program), "{f}");
+        }
     }
 
     #[cfg(unix)]

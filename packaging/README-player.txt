@@ -18,13 +18,12 @@ LINUX
    - 32-bit OpenGL, for MT3 and 3DX+
        Arch: lib32-mesa or lib32-nvidia-utils
        Debian/Ubuntu: libgl1:i386
-   - on AMD or Intel graphics, for MT3 and 3DX+: NVIDIA's Cg compiler
-     (cgc), which rebuilds the games' NVIDIA-only effect shaders
-       Arch: nvidia-cg-toolkit
-       Debian/Ubuntu: nvidia-cg-toolkit (non-free)
    - GStreamer with its libav plugin, for the MT5/MT6 movies
        Arch: gst-libav        Debian/Ubuntu: gstreamer1.0-libav
    Wine is included (components/wine); you don't need your own.
+   NVIDIA's Cg compiler is included too (components/cg/cgc): it rebuilds
+   the effect shaders of MT3 and 3DX+ for AMD and Intel graphics, so you
+   don't need nvidia-cg-toolkit.
 3. Run ./wangan-launcher and choose the folder that holds your game
    folders. The first start of an MT5/MT6 game creates the Wine prefix
    and takes a minute.

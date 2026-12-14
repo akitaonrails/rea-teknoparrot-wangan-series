@@ -22,6 +22,7 @@ components/wal/libwal_3dxp.so
 components/wal/libopenal.so
 components/wal/gamecontrollerdb.txt
 components/wal/tmp/* empty
+components/cg/cgc x
 components/pcsx2x6/NM00005/boot.elf
 components/pcsx2x6/app/* empty
 components/wine/* empty

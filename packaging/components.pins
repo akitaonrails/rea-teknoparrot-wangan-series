@@ -34,3 +34,11 @@ pcsx2x6-win https://github.com/PS2Homebrew-arcade/pcsx2x6/releases/download/v0.3
 # is taken (components/pcsx2x6/NM00005/boot.elf). The nightly asset may be
 # rebuilt in place, so the mirror copy is the fallback.
 proverb https://github.com/PS2Homebrew-arcade/proverb/releases/download/v1.0.4/proverb.zip f62543c96a109a7fdc387c4fc8e39b565509c7220df8a3664bbd478b50e12226 https://github.com/akitaonrails/rea-teknoparrot-wangan-series/releases/download/thirdparty/proverb.zip mirror
+
+# NVIDIA Cg Toolkit 3.1 (April 2012, cgc 3.1.0013, the last release; the
+# build Arch's nvidia-cg-toolkit 3.1-8 packages), from NVIDIA's own server.
+# Linux package only: usr/bin/cgc (needs only glibc) into components/cg/cgc,
+# unmodified, and usr/local/Cg/docs/license.txt into licenses/cg-toolkit/.
+# Its licence (2.1.1, "No Modification") allows redistributing unmodified
+# compiler binaries, so the mirror copy is the fallback.
+cg-toolkit https://developer.download.nvidia.com/cg/Cg_3.1/Cg-3.1_April2012_x86_64.tgz e8ff01e6cc38d1b3fd56a083f5860737dbd2f319a39037528fb1a74a89ae9878 https://github.com/akitaonrails/rea-teknoparrot-wangan-series/releases/download/thirdparty/Cg-3.1_April2012_x86_64.tgz mirror

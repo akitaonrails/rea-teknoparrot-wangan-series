@@ -17,8 +17,8 @@
 #            dist/windows/SDL2-LICENSE.txt [WINDOWS_DIR]
 #
 # Layout: the launcher beside components/ (crates/wangan-launcher/src/paths.rs):
-# openparrot/, openparrot-6rr/, io/, art/, and on Linux dxvk/, wal/, pcsx2x6/
-# and wine/ (portable Wine with the FFmpeg libraries in wine/lib/ffmpeg). The
+# openparrot/, openparrot-6rr/, io/, art/, and on Linux dxvk/, wal/, pcsx2x6/,
+# cg/ (NVIDIA's cgc, for MT3/3DX+'s effect shaders) and wine/ (portable Wine with the FFmpeg libraries in wine/lib/ffmpeg). The
 # Barlow typefaces are in the program (rea-launcher-ui). No game file is
 # ever packaged: sdk/packaging/smoke-package.sh checks each package against
 # packaging/allowlist-<os>.txt.
@@ -98,6 +98,13 @@ if [ "$os" = linux ]; then
 	cp "$lin/libwal_3dxp.so" "$c/wal/"
 	cp "$t/wal/libopenal.so" "$t/wal/gamecontrollerdb.txt" "$c/wal/"
 	cp -r "$t/wal/tmp" "$c/wal/tmp"
+
+	# NVIDIA's Cg compiler, unmodified (its licence's condition), and its licence
+	mkdir -p "$c/cg" "$out/licenses/cg-toolkit"
+	tar -xzf "$(fetch cg-toolkit)" -C "$t" ./usr/bin/cgc ./usr/local/Cg/docs/license.txt
+	cp "$t/usr/bin/cgc" "$c/cg/cgc"
+	chmod 755 "$c/cg/cgc"
+	cp "$t/usr/local/Cg/docs/license.txt" "$out/licenses/cg-toolkit/license.txt"
 
 	# pcsx2x6 (Wangan R): the AppImage extracted (no FUSE needed), Proverb's boot.elf for NM00005
 	mkdir -p "$c/pcsx2x6/NM00005" "$t/pcsx2x6"

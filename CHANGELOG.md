@@ -6,6 +6,22 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Changed
+
+- The Linux package now bundles NVIDIA's Cg compiler (`components/cg/cgc`,
+  Cg Toolkit 3.1 April 2012, unmodified, with its licence in
+  `licenses/cg-toolkit/`), so Maximum Tune 3 and 3DX+ rebuild their
+  NVIDIA-only effect shaders on AMD and Intel graphics without installing
+  `nvidia-cg-toolkit`. The bundled compiler goes first; a `cgc` on PATH is
+  the fallback (builds from source). The Windows package is unchanged: MT3
+  and 3DX+ don't run on Windows
+  ([#13](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/13)).
+
+### Fixed
+
+- `docs/RUNTIME_NOTES.md` held unresolved merge markers around the DXVK
+  3.2.1 / pcsx2x6 v0.3.0 and N2 shader sections since 0.8.0.
+
 ## 0.8.0 - 2026-12-14
 
 ### Changed
