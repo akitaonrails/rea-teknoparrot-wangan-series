@@ -145,6 +145,11 @@ Pads get rumble from the same model (scrape × 0.6, jolts).
 rumble every 50 ms (rea-rad-mobile sent 250 calls a second, an output
 report each on Bluetooth pads).
 
+In the hubs' feeder, the device driving decides: a pad plays the game's
+vibration (`wal` output 3) as rumble and never opens SDL's haptic (a pad
+has no constant force), a wheel plays the shaped forces as force
+feedback (rea-launcher-sdk#7).
+
 ## 12. Hot-plug
 
 Fall back to the pad while the wheel is gone, and back when it returns.
@@ -199,6 +204,74 @@ launcher. What still helps:
   game- and wheel-specific; record it in `RUNTIME_NOTES.md`.
   `wine::SDL_ONLY` has not been verified with a wheel.
 
+## Emulators that open the wheel themselves
+
+A hub that starts Dolphin, lindbergh-loader, Flycast or xemu (Chihiro)
+writes their controls from the same calibrated wheel,
+`hub::wheel_map::EmuWheel` (`feeder::WheelInfo::emu`), never from a
+fixed template: a pedal resting at either end or in the middle, and
+stopping short of full scale, is told apart by `wheel_map::span`, and a
+game's extra control (OutRun's view, Crazy Taxi's jump) takes a face
+button the paddles, Start and the coin left free (`EmuWheel::spare`). Only
+Dolphin can keep the partial travel (its expression); the others read
+the whole axis in the right direction (`wheel_map` module docs).
+
+## Direct-drive bases and force feedback
+
+A direct-drive base (`wheel::known::direct_drive`) plays a cabinet's
+forces with far more torque and less damping than the cabinet's motor.
+Start it at `ffb::DIRECT_DRIVE_STRENGTH` (50 %) until the player sets a
+strength (`ffb::game_strength`; a hub feeding the game passes
+`feeder::Tuning { direct_drive_gain: None, .. }` once the player has set
+one, or that strength is ignored on such a base), and remember that a steering lock
+narrower than the wheel's rotation multiplies the stiffness of the
+game's centring force by `ffb::centring_gain` (4× for 1080° at 270°).
+
+### Shaping a game's forces
+
+Strength and lock change how stiff the game's centring is; they do not
+stop it oscillating. A game that pushes the wheel back in proportion to
+the steering it read (SEGA Rally 3 and Daytona Championship USA through
+windowsarcadeloader's port byte) closes the centring loop through its
+own 60 Hz frame and the pipes both ways: a spring that acts tens of
+milliseconds late. With no damping, a late spring pumps energy into the
+wheel at any strength. The cabinets' geared, belted motors damped it; a
+direct-drive base does not, and a Fanatec CSL DD rocked from lock to lock
+until its own protection cut it out (rea-teknoparrot-sega-series#6).
+
+So `feeder::Tuning` shapes the game's own forces as Wanszai's wrappers
+shape a drive board's (`ffb::Shaping`, `ffb::GameShaper`): the constant
+force slew-limited at 16 full scales a second, and a damper and friction
+always under it (the game's own when it asks for more), scaled with the
+strength so the loop is as stable at 50 % as at 100 %. Geared and belted
+wheels get Daytona USA 2's stopped-car damper (0.05); direct-drive bases
+the 0.30 his wrappers reach at top speed, which the plant model in
+`ffb`'s tests needs to settle a late centring on a base with no damping
+of its own (a geared wheel's 0.05 does not). The floors start once the
+game has sent force feedback, so a game without a motor leaves the wheel
+alone. A hub that wants the game's forces untouched sets
+`shaping`/`direct_drive_shaping` to `Shaping::NONE`.
+
+What Wanszai's PC wrappers do (from rea-rad-mobile's
+`docs/WANSZAI_WHEELS.md`, which has the evidence):
+
+- Sega Rally, Virtua Racing, Ridge Racer Collection: autocentre off, a
+  constant force plus friction (and a damper), parameters re-sent only on
+  change, a keepalive; Virtua Racing slew-limits the decoded drive board
+  to 120 ms.
+- Daytona USA 2 and Scud Race (`ffb2.c`): a haptic thread at 500 Hz
+  (250 Hz when updates are slow). In LEGACY mode the board's centring
+  command is played as a constant force computed in that thread from the
+  wheel's position read that tick (`-position × spring`), with a 0.05
+  damper: the spring loop never goes through the game's frame. In MODERN
+  mode the force is slew-limited (8, 16 or 40 full scales a second,
+  default 16), with a damper from 0.05 stopped to 0.30 at 200 km/h,
+  friction 0.04, and a force re-sent only when it moves by more than
+  0.002 (else every 100 ms).
+
+We cannot move the game's centring into our thread (the port byte is the
+sum of everything the game wants), hence the damper.
+
 ## DirectInput games: the launcher's side
 
 For CMR3, CMR04 and CMR2005 an in-game layer shows the game one virtual
@@ -211,7 +284,9 @@ launcher does; the layer itself has its own part.
   picked by hand, the pedals picked by hand, else the calibrated `aux_*`
   device, else on the wheel), how they are read (`profile`: the saved
   calibration for that wheel model, else a guess from where the axes
-  rest), what the game gets (`virtual_controls`: `Profile::read` with the
+  rest, the in-game layer taking a rest only once it has held for 2 s,
+  `RestWatch`; the layer also takes the shared `wheel.ini`, renumbered
+  from SDL's axis numbers, before guessing), what the game gets (`virtual_controls`: `Profile::read` with the
   lock, then `shape` with the deadzone and curve) and whether the layer
   shows the wheel at all (`shows_virtual_wheel`). The tab's live check
   and the layer call the same functions, so the check is the game.

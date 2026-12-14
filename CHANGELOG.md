@@ -8,6 +8,11 @@ All notable changes to this launcher. The format follows
 
 ### Changed
 
+- Updated `rea-launcher-sdk` from `v0.12.10` to `v0.15.0`. Besides the pad
+  rumble fix below this brings the siblings' wheel changes: the game's force
+  feedback is slew-limited with a damper and friction floor (calmer on
+  direct-drive bases, which default to 50 % strength), and the hub redraws
+  10 times a second while a game runs.
 - Updated bundled Linux DXVK (`x64/d3d11.dll` and `dxgi.dll`) from `v3.2` to
   `v3.2.1`, a bugfix release (shader compiler lock-up, WebView2 start-up and
   D3D9 launcher regressions fixed upstream)
@@ -22,6 +27,10 @@ All notable changes to this launcher. The format follows
 
 ### Fixed
 
+- A pad that drives now rumbles with the game's vibration, at the force
+  feedback strength; before, the vibration went to the wheel's haptic path,
+  which a pad doesn't have, and was lost. Wheels keep their force feedback
+  ([rea-launcher-sdk#7](https://github.com/akitaonrails/rea-launcher-sdk/issues/7)).
 - The weekly upstream watch matches pcsx2x6's Linux AppImage and Windows 7z
   by pattern (`pcsx2x6-*-linux-appimage-x64-Qt.AppImage`,
   `pcsx2x6-*-windows-x64-Qt.7z`) instead of names with v0.2.22 baked in, which
