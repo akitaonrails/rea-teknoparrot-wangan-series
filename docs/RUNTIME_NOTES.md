@@ -433,6 +433,7 @@ reports damage, not where it was done. No Windows machine here.
   writes its 16384-byte block, reads it back on the next start, no
   unauthenticated error.
 
+<<<<<<< HEAD
 ## DXVK 3.2.1 and pcsx2x6 v0.3.0 (2026-12-14, #14, #16, #17)
 
 Release build of the launcher, `--linux --play <game> --headless --no-input
@@ -454,3 +455,45 @@ gone; no process was left over. Not caused by these updates.
 
 Not run: a race, coins or a pad with either new version; the Windows
 package; MT3/3DX+ (no DXVK there).
+||||||| parent of d3463ea (fix(n2): rebuild MT3/3DX+ effect shaders for Mesa with cgc)
+=======
+## N2 effect shaders on Mesa (#13, 2026-12-14)
+
+Report: 3DX+ on Linux, Radeon RX 9070 XT, the picture going black and back
+"like an impulse" in game; attract mode fine.
+
+The N2 games load precompiled Cg programs from `data/shader/*.fp` / `*.vp`
+(`data/shader/glow.fp` and the others are strings in `main`; the Cg
+runtime loads them with `cgGLLoadProgram`). All 30 in the 3DX+ dump (and
+MT3's) are NVIDIA assembly: `!!ARBfp1.0` / `OPTION NV_fragment_program2`
+(`-profile fp40`, cgc 1.5) and `!!ARBvp1.0` / `OPTION NV_vertex_program3`
+(`vp40`). WanganArcadeLoader 0.5.1's `start.sh` ("Recompile shaders for
+non-nvidia cards") rebuilds them from the dump's 19 `.cg` files with
+`cgc -profile arbfp1 … -entry p_main` / `arbvp1 … -entry v_main`; the
+launcher, which never runs `start.sh` and linked `data/` to the dump, did
+not, until this change.
+
+Checked headless (no window), Mesa 26.3.1, nvidia-cg-toolkit 3.1-8's `cgc`
+(Arch package, signature checked, unpacked into `.work/`, not installed):
+
+| Check | Dump's programs | Rebuilt by `cgc` |
+|---|---|---|
+| `glProgramStringARB` in a surfaceless EGL context, llvmpipe (Mesa's ARB parser is core Mesa, the same for radeonsi and iris) | 30 of 30 refused: `invalid ARB fragment program option` / `vertex program option` | 38 of 38 load (19 sources × 2) |
+| The game through the launcher, `--headless`, gamescope 3.17, Mesa llvmpipe (`__GLX_VENDOR_LIBRARY_NAME=mesa LIBGL_ALWAYS_SOFTWARE=1`), 1280×720, View tapped from an input script, `MESA_DEBUG=1`, 110 s | 9 098 each of `GL_INVALID_OPERATION in glProgramStringARB(invalid ARB fragment program option)`, `(… vertex program option)` and `glProgramString(bad program)`: the game retries the loads all through the attract | no Mesa error |
+| Same, 180 s, screenshots at 50–170 s | attract plays (title, ranking, car scenes) | attract plays |
+
+The runtime's `data/` and `data/shader/` are now real folders of links;
+the session runs `cgc` (when on PATH) for every program that is still the
+dump's, writes it to a temporary file in the runtime's shader folder and
+renames it over the link (never through it; a linked shader folder is
+refused). Without `cgc` the launcher log says so and the dump's programs
+stay (NVIDIA reads them).
+
+Not checked: the game on AMD or Intel hardware (llvmpipe is Mesa's software
+driver), a race on Mesa, and whether the rebuilt programs change the
+picture on NVIDIA (this box's 32-bit NVIDIA GL is 615.78.08 against a
+620.85.02 kernel driver, so GLX context creation fails and the game can't
+run on the GPU here: `GLFW Error: GLX: Failed to create context: BadValue`).
+That the refused programs are the reporter's black flashes is likely, not
+seen.
+>>>>>>> d3463ea (fix(n2): rebuild MT3/3DX+ effect shaders for Mesa with cgc)

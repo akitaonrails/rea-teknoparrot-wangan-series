@@ -10,8 +10,8 @@ dir /data/runtimes/wangan-r/config/PCSX2x6/inis
 == mt1 on Linux
 == mt3 on Linux
 dir /data/runtimes/mt3
-link /data/runtimes/mt3/data -> /games/mt3/data
 link /data/runtimes/mt3/readme.txt -> /games/mt3/readme.txt
+dir /data/runtimes/mt3/data
 refresh /data/runtimes/mt3/main <- /games/mt3/main (exec)
 dir /data/runtimes/mt3/libso
 refresh /data/runtimes/mt3/libwal_3dxp.so <- /pkg/components/wal/libwal_3dxp.so
@@ -26,8 +26,8 @@ dir /data/runtimes/mt3/tmp/data/target
 copy once /data/runtimes/mt3/tmp/sys_04.wav <- /games/mt3/data/sound/bgm/maxi3/sys_04.wav
 == mt3dxp on Linux
 dir /data/runtimes/mt3dxp
-link /data/runtimes/mt3dxp/data -> /games/mt3dxp/data
 link /data/runtimes/mt3dxp/readme.txt -> /games/mt3dxp/readme.txt
+dir /data/runtimes/mt3dxp/data
 refresh /data/runtimes/mt3dxp/main <- /games/mt3dxp/main (exec)
 dir /data/runtimes/mt3dxp/libso
 refresh /data/runtimes/mt3dxp/libwal_3dxp.so <- /pkg/components/wal/libwal_3dxp.so

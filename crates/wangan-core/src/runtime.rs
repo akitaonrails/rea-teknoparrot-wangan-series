@@ -94,13 +94,16 @@ impl Policy for Es3b {
 
 /// An N2 dump: everything linked but the loader's files, the config the
 /// launcher writes, and `main` (a launcher-owned copy: the share may not
-/// keep the execute bit).
+/// keep the execute bit). `data/` and its `shader/` are real folders, so
+/// the session can put rebuilt effect programs in place of the dump's
+/// NVIDIA-only ones ([`crate::shaders`]) without writing into the dump.
 struct N2;
 
 impl Policy for N2 {
-    fn place(&self, rel: &str, _: &Item) -> Place {
+    fn place(&self, rel: &str, it: &Item) -> Place {
         match rel {
             "libso" | "tmp" | "config.toml" | "keyconfig.toml" | "plugins" | "main" => Place::Skip,
+            "data" | crate::shaders::DIR if it.dir => Place::Open,
             _ => Place::Link,
         }
     }
@@ -615,6 +618,52 @@ mod tests {
                 .is_empty()
         );
         assert!(!plan(mt3, src, rt, &c, Host::Linux, &ls).unwrap().is_empty());
+    }
+
+    /// The N2 shader folder is a real folder of links (the session replaces
+    /// the NVIDIA-only programs there), the rest of `data/` stays linked.
+    #[test]
+    fn n2_shader_folder_is_real_and_its_files_linked() {
+        let src = Path::new("/games/MT3DXP");
+        let rt = Path::new("/rt/mt3dxp");
+        let tree = [
+            (
+                "",
+                vec![item("main", false, 24_925_524), item("data", true, 0)],
+            ),
+            (
+                "data",
+                vec![item("shader", true, 0), item("sound", true, 0)],
+            ),
+            (
+                "data/shader",
+                vec![item("glow.cg", false, 3600), item("glow.fp", false, 1200)],
+            ),
+        ];
+        let ops = plan(
+            game(GameId::Mt3dxp),
+            src,
+            rt,
+            &comps(Path::new("/c")),
+            Host::Linux,
+            &fake(src, &tree),
+        )
+        .unwrap();
+        assert!(ops.contains(&Op::Dir(rt.join("data"))));
+        assert!(ops.contains(&Op::Dir(rt.join("data/shader"))));
+        for f in ["data/sound", "data/shader/glow.cg", "data/shader/glow.fp"] {
+            assert!(
+                ops.contains(&Op::Link {
+                    target: src.join(f),
+                    at: rt.join(f)
+                }),
+                "{f}: {ops:?}"
+            );
+        }
+        assert!(!ops.contains(&Op::Link {
+            target: src.join("data"),
+            at: rt.join("data")
+        }));
     }
 
     /// Links in the runtime: the folder is reachable through it, the source

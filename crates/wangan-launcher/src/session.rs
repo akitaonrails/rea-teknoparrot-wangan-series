@@ -161,6 +161,11 @@ pub fn prepare(
         let libso = runtime::plan_libso(&entry.dir.join("libso"), &rt.join("libso"))?;
         linkfarm::apply(&rt, &libso, Occupied::Keep)?;
         link_nvidia_glx32(&rt.join("glfix"))?;
+        if let Some(line) = rebuild_shaders(&entry.dir, &rt, which("cgc").as_deref())
+            .context("rebuilding the game's shaders")?
+        {
+            say_launcher(paths, &line);
+        }
     }
     if game.route == Route::System246 {
         prepare_sys246(paths, game, entry, &rt)?;
@@ -333,6 +338,75 @@ fn link_nvidia_glx32(dir: &Path) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// MT3 / 3DX+: the dump's NVIDIA-only effect programs replaced in the
+/// runtime's `data/shader` by ones `cgc` rebuilds from the dump's `.cg`
+/// sources (`wangan_core::shaders`), as WanganArcadeLoader's `start.sh`
+/// does; a program `cgc` can't build keeps its link to the dump's. Only the
+/// ones not yet rebuilt are run. The line for the launcher's log, if any.
+#[cfg(unix)]
+fn rebuild_shaders(src: &Path, rt: &Path, cgc: Option<&Path>) -> Result<Option<String>> {
+    use wangan_core::shaders;
+    let (from, dir) = (src.join(shaders::DIR), rt.join(shaders::DIR));
+    let Ok(rd) = fs::read_dir(&from) else {
+        return Ok(None);
+    };
+    let names: Vec<String> = rd
+        .filter_map(Result::ok)
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    let built = |name: &str| {
+        let at = dir.join(name);
+        fs::symlink_metadata(&at).is_ok_and(|m| m.is_file())
+            && fs::read(&at).is_ok_and(|b| shaders::portable(&b))
+    };
+    let todo: Vec<_> = shaders::jobs(&names)
+        .into_iter()
+        .filter(|j| !built(&j.out))
+        .collect();
+    if todo.is_empty() {
+        return Ok(None);
+    }
+    let Some(cgc) = cgc else {
+        return Ok(Some(shaders::NO_CGC.to_string()));
+    };
+    // the programs are written here: it must be the runtime's own folder
+    if !fs::symlink_metadata(&dir)?.is_dir() {
+        bail!("{} is not a folder of the runtime", dir.display());
+    }
+    let (mut done, mut kept) = (0, Vec::new());
+    for job in &todo {
+        let tmp = dir.join(format!(".{}.tmp", job.out));
+        let _ = fs::remove_file(&tmp);
+        let source = from.join(&job.source);
+        let ok = Command::new(cgc)
+            .args(job.args(&source.to_string_lossy(), &tmp.to_string_lossy()))
+            .current_dir(&dir)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success())
+            && fs::read(&tmp).is_ok_and(|b| shaders::portable(&b));
+        if ok {
+            // replaces the link itself, never the dump's file it points to
+            fs::rename(&tmp, dir.join(&job.out))?;
+            done += 1;
+        } else {
+            let _ = fs::remove_file(&tmp);
+            kept.push(job.out.as_str());
+        }
+    }
+    Ok(Some(format!(
+        "shaders: {done} effect programs rebuilt with {} for any graphics card{}",
+        cgc.display(),
+        if kept.is_empty() {
+            String::new()
+        } else {
+            format!("; kept as shipped (NVIDIA-only): {}", kept.join(", "))
+        }
+    )))
 }
 
 /// Create and fix up the shared Wine prefix once (per [`PREFIX_VERSION`]).
@@ -862,6 +936,132 @@ fn signal_quit(block: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A dump's shader folder linked into a runtime the way the runtime
+    /// plan does it: `glow` and `blur` have NVIDIA-only programs.
+    #[cfg(unix)]
+    fn n2_shader_runtime(t: &Path) -> (PathBuf, PathBuf) {
+        let (src, rt) = (t.join("dump"), t.join("rt"));
+        let from = src.join("data/shader");
+        let dir = rt.join("data/shader");
+        fs::create_dir_all(&from).unwrap();
+        fs::create_dir_all(&dir).unwrap();
+        for s in ["glow", "blur"] {
+            fs::write(from.join(format!("{s}.cg")), "float4 p_main() {}").unwrap();
+            for (ext, opt) in [("fp", "NV_fragment_program2"), ("vp", "NV_vertex_program3")] {
+                let name = format!("{s}.{ext}");
+                fs::write(from.join(&name), format!("!!ARBfp1.0\nOPTION {opt};\n")).unwrap();
+                std::os::unix::fs::symlink(from.join(&name), dir.join(&name)).unwrap();
+            }
+        }
+        (src, rt)
+    }
+
+    /// A stand-in `cgc`: writes a portable program to `-o`, and fails for
+    /// `blur`'s fragment program.
+    #[cfg(unix)]
+    fn fake_cgc(t: &Path) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let cgc = t.join("cgc");
+        fs::write(
+            &cgc,
+            "#!/bin/sh\necho \"$@\" >> \"$(dirname \"$0\")/calls\"\n\
+             case \"$*\" in *arbfp1*blur.cg*) exit 1;; esac\n\
+             while [ \"$1\" != -o ]; do shift; done\n\
+             printf '!!ARBfp1.0\\n# rebuilt\\nEND\\n' > \"$2\"\n",
+        )
+        .unwrap();
+        fs::set_permissions(&cgc, fs::Permissions::from_mode(0o755)).unwrap();
+        cgc
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn n2_shaders_rebuilt_in_the_runtime_never_in_the_dump() {
+        let t = tempfile::tempdir().unwrap();
+        let (src, rt) = n2_shader_runtime(t.path());
+        let cgc = fake_cgc(t.path());
+        let line = rebuild_shaders(&src, &rt, Some(&cgc)).unwrap().unwrap();
+        assert!(line.contains("3 effect programs rebuilt"), "{line}");
+        assert!(
+            line.contains("kept as shipped (NVIDIA-only): blur.fp"),
+            "{line}"
+        );
+        let dir = rt.join("data/shader");
+        for f in ["glow.fp", "glow.vp", "blur.vp"] {
+            let m = fs::symlink_metadata(dir.join(f)).unwrap();
+            assert!(m.is_file(), "{f} is a real file");
+            assert!(
+                fs::read_to_string(dir.join(f))
+                    .unwrap()
+                    .contains("# rebuilt")
+            );
+        }
+        // the failed one still leads to the dump's program
+        assert!(
+            fs::symlink_metadata(dir.join("blur.fp"))
+                .unwrap()
+                .file_type()
+                .is_symlink()
+        );
+        // the dump is untouched, no temporary file is left
+        for f in ["glow.fp", "glow.vp", "blur.fp", "blur.vp"] {
+            let text = fs::read_to_string(src.join("data/shader").join(f)).unwrap();
+            assert!(text.contains("OPTION NV_"), "{f}: {text}");
+        }
+        assert!(
+            !fs::read_dir(&dir).unwrap().any(|e| e
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .ends_with(".tmp"))
+        );
+        // the next start runs cgc only for what is still NVIDIA-only
+        fs::remove_file(t.path().join("calls")).unwrap();
+        rebuild_shaders(&src, &rt, Some(&cgc)).unwrap();
+        let calls = fs::read_to_string(t.path().join("calls")).unwrap();
+        assert_eq!(calls.lines().count(), 1, "{calls}");
+        assert!(
+            calls.contains("-profile arbfp1") && calls.contains("blur.cg"),
+            "{calls}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn n2_shaders_without_cgc_stay_linked_and_say_so() {
+        let t = tempfile::tempdir().unwrap();
+        let (src, rt) = n2_shader_runtime(t.path());
+        let line = rebuild_shaders(&src, &rt, None).unwrap();
+        assert_eq!(line.as_deref(), Some(wangan_core::shaders::NO_CGC));
+        let link = rt.join("data/shader/glow.fp");
+        assert!(
+            fs::symlink_metadata(&link)
+                .unwrap()
+                .file_type()
+                .is_symlink()
+        );
+        // a dump without a shader folder (or all rebuilt): nothing to say
+        assert_eq!(
+            rebuild_shaders(&t.path().join("none"), &rt, None).unwrap(),
+            None
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn n2_shaders_refuse_a_linked_shader_folder() {
+        let t = tempfile::tempdir().unwrap();
+        let (src, _) = n2_shader_runtime(t.path());
+        let rt = t.path().join("old-rt");
+        fs::create_dir_all(rt.join("data")).unwrap();
+        std::os::unix::fs::symlink(src.join("data/shader"), rt.join("data/shader")).unwrap();
+        let cgc = fake_cgc(t.path());
+        // the links are read through, but nothing is written through them
+        assert!(rebuild_shaders(&src, &rt, Some(&cgc)).is_err());
+        let text = fs::read_to_string(src.join("data/shader/glow.fp")).unwrap();
+        assert!(text.contains("OPTION NV_"));
+    }
 
     #[test]
     fn bundled_ffmpeg_goes_first_on_the_library_path() {

@@ -69,7 +69,10 @@ player runs into, especially on Linux, and what the launcher does about it
   | Wangan Midnight R | Namco System 246 | pcsx2x6 (bundled); needs the System 246 BIOS | plays, up to 4K | not yet |
 
 - **Linux**: gamescope, a Vulkan driver, 32-bit OpenGL for MT3/3DX+ (Arch:
-  `lib32-nvidia-utils` or `lib32-mesa`; Debian/Ubuntu: `libgl1:i386`), and
+  `lib32-nvidia-utils` or `lib32-mesa`; Debian/Ubuntu: `libgl1:i386`); on
+  AMD or Intel graphics also NVIDIA's Cg compiler `cgc` for MT3/3DX+ (Arch:
+  `nvidia-cg-toolkit`; Debian/Ubuntu: `nvidia-cg-toolkit`, non-free), which
+  rebuilds the games' NVIDIA-only effect shaders in the runtime; and
   GStreamer's libav plugin for the intro movies (Arch: `gst-libav`;
   Debian/Ubuntu: `gstreamer1.0-libav`). bubblewrap, when installed, keeps
   your game folders read-only while a game runs. Wine, DXVK, the loaders,

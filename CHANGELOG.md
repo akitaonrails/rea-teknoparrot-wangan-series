@@ -28,6 +28,18 @@ All notable changes to this launcher. The format follows
   no newer release could match
   ([#16](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/16),
   [#17](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/17)).
+- Maximum Tune 3 and 3DX+ on AMD or Intel graphics (Mesa): the dumps'
+  effect shaders (`data/shader/*.fp`, `*.vp`: glow, blur, flare, radial
+  blur, light trails, movies) are NVIDIA-only programs (`OPTION
+  NV_fragment_program2` / `NV_vertex_program3`) that Mesa refuses, all 30 of
+  them. When `cgc` (nvidia-cg-toolkit) is installed, the launcher now
+  rebuilds them from the dumps' `.cg` sources into the runtime with the
+  portable ARB profiles, as WanganArcadeLoader's own `start.sh` does; the
+  dump is never written. Without `cgc` the shipped programs are kept and the
+  launcher log says so. The runtime's `data/` and `data/shader/` are now
+  real folders of links. Suspected cause of the in-game black flashes on a
+  Radeon RX 9070 XT, not yet confirmed on AMD hardware
+  ([#13](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/13)).
 
 ## 0.7.10 - 2026-12-06
 

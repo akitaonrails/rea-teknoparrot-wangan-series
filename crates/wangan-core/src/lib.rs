@@ -9,4 +9,5 @@ pub mod launch;
 pub mod runtime;
 pub mod saves;
 pub mod settings;
+pub mod shaders;
 pub mod sys246;
