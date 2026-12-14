@@ -432,3 +432,25 @@ reports damage, not where it was done. No Windows machine here.
   unauthenticated". With an empty file (launcher, since this change): Mucha
   writes its 16384-byte block, reads it back on the next start, no
   unauthenticated error.
+
+## DXVK 3.2.1 and pcsx2x6 v0.3.0 (2026-12-14, #14, #16, #17)
+
+Release build of the launcher, `--linux --play <game> --headless --no-input
+--seconds N`, components assembled by hand (the CI-built OpenParrot DLLs of
+0.7.10, the release DLLs and AppImage of each version swapped in), a fresh
+data folder, audio to a private null sink, the box's Wine.
+
+| Run | Result |
+|---|---|
+| MT6, DXVK 3.2.1 (`x64/d3d11.dll` 6ddc278e…761a, `dxgi.dll` eeada6e9…e401) | log `DXVK: 3.2.1`, swapchain 1360×768, runs to the 60–90 s stop; screenshot at 60 s: the attract screen |
+| MT5, DXVK 3.2.1 and 3.2, three runs each (A/B) | both run to the stop with the DXVK swapchain up (no screenshot taken) |
+| Wangan R, pcsx2x6 v0.2.22 and v0.3.0 (A/B, 75–90 s) | `PCSX2x6 v0.3.0`, `BIOS Found: COH-H System 246 Rack C`, `McdSlot 0 [File]: NM00005.ps2 [8 MB, Formatted]`, CHD opened, `boot.elf` run, pads configured by the game; screenshot at 60 s: the same title screen on both versions |
+
+The session's end status is often `signal: 11` on both sides of every A/B
+(DXVK 3.1.1, 3.2 and 3.2.1; pcsx2x6 v0.2.22 and v0.3.0): gamescope itself
+crashes in an exit handler after the launcher's SIGTERM (core dump stack:
+`exit` → gamescope + 0x132a10 → unmapped address). The game had already
+gone; no process was left over. Not caused by these updates.
+
+Not run: a race, coins or a pad with either new version; the Windows
+package; MT3/3DX+ (no DXVK there).

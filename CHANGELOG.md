@@ -12,6 +12,13 @@ All notable changes to this launcher. The format follows
   `v3.2.1`, a bugfix release (shader compiler lock-up, WebView2 start-up and
   D3D9 launcher regressions fixed upstream)
   ([#14](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/14)).
+- Updated bundled pcsx2x6 (Wangan Midnight R) from `v0.2.22` to `v0.3.0`
+  (Linux AppImage and Windows 7z). Upstream's change is emulated arcade card
+  readers for other System 246/256 games; Wangan Midnight R boots to its
+  title screen as before (headless check on Linux; no race or pad test, and
+  not run on Windows)
+  ([#16](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/16),
+  [#17](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/17)).
 
 ### Fixed
 
