@@ -708,12 +708,14 @@ fn run_in_gamescope(
     }
     let script = p.runtime.join("session.sh");
     fsx::write_atomic(&script, script_text(&p.plan))?;
-    let argv = command_line(
+    let use_gamescope = display == Display::Headless || !rea_launcher::gamescope::in_gamescope();
+    let argv = command_line_for(
         picture,
         display,
         which("bwrap").is_some().then_some(libraries),
         &writable(paths),
         &script,
+        use_gamescope,
     );
     let mut cmd = Command::new(&argv[0]);
     cmd.args(&argv[1..])
@@ -736,12 +738,24 @@ fn writable(paths: &HubPaths) -> Vec<PathBuf> {
 /// The command gamescope starts: bubblewrap with `read_only` bound
 /// read-only where present (no loader can write to the player's dumps; an
 /// unplugged drive is skipped) and `writable` bound back, then `sh script`.
+#[cfg(test)]
 fn command_line(
     picture: Picture,
     display: Display,
     read_only: Option<&[PathBuf]>,
     writable: &[PathBuf],
     script: &Path,
+) -> Vec<String> {
+    command_line_for(picture, display, read_only, writable, script, true)
+}
+
+fn command_line_for(
+    picture: Picture,
+    display: Display,
+    read_only: Option<&[PathBuf]>,
+    writable: &[PathBuf],
+    script: &Path,
+    use_gamescope: bool,
 ) -> Vec<String> {
     CommandLine {
         gamescope: picture.args(display == Display::Headless),
@@ -750,7 +764,11 @@ fn command_line(
         writable: writable.to_vec(),
         cpus: None,
     }
-    .argv(Path::new("sh"), &[script.to_string_lossy().into_owned()])
+    .argv_for(
+        use_gamescope,
+        Path::new("sh"),
+        &[script.to_string_lossy().into_owned()],
+    )
 }
 
 fn which(program: &str) -> Option<PathBuf> {
@@ -1264,6 +1282,23 @@ mod tests {
             ),
             "{headless}"
         );
+        // already inside Steam Gaming Mode / outer gamescope: skip nested gamescope while keeping NO_WSI
+        let nested = command_line_for(
+            picture,
+            Display::Screen,
+            Some(&libraries),
+            &none,
+            script,
+            false,
+        )
+        .join(" ");
+        assert!(
+            nested.starts_with(
+                "env ENABLE_GAMESCOPE_WSI=0 DISABLE_GAMESCOPE_WSI=1 bwrap --dev-bind / / "
+            ),
+            "{nested}"
+        );
+        assert!(!nested.contains("gamescope "), "{nested}");
     }
 
     /// `--library ~`: the launcher's own folder is inside a game folder

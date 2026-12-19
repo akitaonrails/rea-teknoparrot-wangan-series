@@ -1,0 +1,69 @@
+Pace adm_swap_buffers to 60 Hz on high-refresh displays
+
+Against vixen256/WanganArcadeLoader0.5 d3fc426. GPL-3.0, like WAL.
+Paces adm_swap_buffers to a monotonic 16_666_667 ns period so 120/144/240 Hz
+monitors do not run Maximum Tune 3 / 3DX+ at 2x-4x speed (#13).
+
+diff --git a/src/adm.rs b/src/adm.rs
+index f969a17..b81d6d3 100644
+--- a/src/adm.rs
++++ b/src/adm.rs
+@@ -191,6 +191,7 @@ unsafe extern "C" fn adm_swap_buffers(window_ptr: *mut AdmWindow) -> c_int {
+ 	}
+ 
+ 	window.window.swap_buffers();
++	pace_60hz();
+ 	window.glfw.poll_events();
+ 	if window.window.should_close() {
+ 		let window = window_ptr.read().window;
+@@ -201,6 +202,50 @@ unsafe extern "C" fn adm_swap_buffers(window_ptr: *mut AdmWindow) -> c_int {
+ 	0
+ }
+ 
++/// Paces `adm_swap_buffers` to the cabinet's 60 Hz frame period (`16_666_667 ns`) so 120/144/240 Hz
++/// displays (or compositors where OpenGL swap interval 1 does not throttle to 60 Hz) do not run the
++/// simulation at 2x-4x speed (rea-teknoparrot-wangan-series#13). Set `WANGAN_FRAME_LIMIT=0` to
++/// bypass pacing for diagnostics.
++fn pace_60hz() {
++	use std::sync::{Mutex, OnceLock};
++	use std::time::{Duration, Instant};
++
++	const PERIOD: Duration = Duration::from_nanos(16_666_667);
++	const MAX_DRIFT: Duration = Duration::from_millis(100);
++	const SPIN_GUARD: Duration = Duration::from_micros(1_500);
++
++	static ENABLED: OnceLock<bool> = OnceLock::new();
++	static NEXT_DEADLINE: Mutex<Option<Instant>> = Mutex::new(None);
++
++	if !*ENABLED.get_or_init(|| {
++		std::env::var("WANGAN_FRAME_LIMIT")
++			.map(|v| v.trim() != "0")
++			.unwrap_or(true)
++	}) {
++		return;
++	}
++
++	let Ok(mut guard) = NEXT_DEADLINE.lock() else {
++		return;
++	};
++	let now = Instant::now();
++	let target = match *guard {
++		Some(deadline) if deadline > now => {
++			let wait = deadline - now;
++			if wait > SPIN_GUARD {
++				std::thread::sleep(wait - SPIN_GUARD);
++			}
++			while Instant::now() < deadline {
++				std::hint::spin_loop();
++			}
++			deadline + PERIOD
++		}
++		Some(deadline) if now.duration_since(deadline) <= MAX_DRIFT => deadline + PERIOD,
++		_ => now + PERIOD,
++	};
++	*guard = Some(target);
++}
++
+ static mut CL_APP_INSTANCE: Option<extern "C" fn() -> *const c_void> = None;
+ static mut CL_APP_IS_MAIN_THREAD: Option<extern "C" fn(*const c_void) -> bool> = None;
+ static mut CL_MAIN_INSTANCE: *const *const *const c_void = std::ptr::null();

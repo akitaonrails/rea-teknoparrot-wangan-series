@@ -80,38 +80,67 @@ fn no_input_block(id: &str) -> Option<&'static str> {
     (id == "wangan-r").then_some("Wangan Midnight R's emulator reads the pad itself")
 }
 
-/// `--add-files`, which the hub's command line doesn't have: a search, not
-/// a setting.
+/// `--add-files` and `--remove-library`, which the hub's command line doesn't have.
 const ADD_FILES: &str = "--add-files";
+const REMOVE_LIBRARY: &str = "--remove-library";
 
-/// `--help`: the hub's usage and `--add-files`.
+/// `--help`: the hub's usage, `--remove-library`, and `--add-files`.
 fn usage() -> String {
     format!(
-        "{}\nBoard files:\n  wangan-launcher --add-files <path>  look in a folder or zip for the \
+        "{}\n  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)\n\
+         \nBoard files:\n  wangan-launcher --add-files <path>  look in a folder or zip for the \
          files Wangan Midnight R and Maximum Tune need\n",
         cli::usage(&CLI)
     )
 }
 
-/// The path `--add-files` names, and the other arguments.
-fn split_add_files(args: &[String]) -> Result<(Option<String>, Vec<String>), String> {
+struct ExtraFlags {
+    add_files: Option<String>,
+    remove_libraries: Vec<String>,
+    rest: Vec<String>,
+}
+
+/// The path `--add-files` names, any `--remove-library` paths, and the other arguments.
+fn split_add_files(args: &[String]) -> Result<ExtraFlags, String> {
     let mut rest = Vec::new();
     let mut add = None;
+    let mut removed = Vec::new();
     let mut it = args.iter();
     while let Some(a) = it.next() {
-        match a.strip_prefix(ADD_FILES) {
-            Some("") => {
-                add = Some(
-                    it.next()
-                        .ok_or("--add-files needs a folder or zip")?
-                        .clone(),
-                )
+        if let Some(tail) = a.strip_prefix(ADD_FILES) {
+            match tail {
+                "" => {
+                    add = Some(
+                        it.next()
+                            .ok_or("--add-files needs a folder or zip")?
+                            .clone(),
+                    )
+                }
+                v if v.starts_with('=') => add = Some(v[1..].to_string()),
+                _ => rest.push(a.clone()),
             }
-            Some(v) if v.starts_with('=') => add = Some(v[1..].to_string()),
-            _ => rest.push(a.clone()),
+            continue;
         }
+        if let Some(tail) = a.strip_prefix(REMOVE_LIBRARY) {
+            match tail {
+                "" => removed.push(it.next().ok_or("--remove-library needs a folder")?.clone()),
+                v if v.starts_with('=') => {
+                    if v[1..].is_empty() {
+                        return Err("--remove-library needs a folder".into());
+                    }
+                    removed.push(v[1..].to_string());
+                }
+                _ => rest.push(a.clone()),
+            }
+            continue;
+        }
+        rest.push(a.clone());
     }
-    Ok((add, rest))
+    Ok(ExtraFlags {
+        add_files: add,
+        remove_libraries: removed,
+        rest,
+    })
 }
 
 /// A game's settings ([`Settings::load`]: the first time, the recommended
@@ -150,15 +179,20 @@ fn main() -> ExitCode {
         rea_launcher_win32::console::attach_parent();
     }
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let parsed = split_add_files(&args).and_then(|(add, rest)| {
-        let inv = cli::parse(&CLI, rest)?;
-        match (&add, &inv.mode) {
-            (Some(_), Mode::Window | Mode::Configure) => Ok((add, inv)),
+    let parsed = split_add_files(&args).and_then(|extra| {
+        let mut inv = cli::parse(&CLI, extra.rest)?;
+        if !extra.remove_libraries.is_empty() && inv.mode == Mode::Window {
+            inv.mode = Mode::Configure;
+        }
+        match (&extra.add_files, &inv.mode) {
+            (Some(_), Mode::Window | Mode::Configure) => {
+                Ok((extra.add_files, extra.remove_libraries, inv))
+            }
             (Some(_), _) => Err("--add-files goes alone (or with --library)".into()),
-            (None, _) => Ok((add, inv)),
+            (None, _) => Ok((extra.add_files, extra.remove_libraries, inv)),
         }
     });
-    let (add_files, inv) = match parsed {
+    let (add_files, remove_libraries, inv) = match parsed {
         Ok(p) => p,
         Err(e) => {
             eprintln!("{e}\n\n{}", usage());
@@ -191,7 +225,7 @@ fn main() -> ExitCode {
     };
     // --list and --check only read: they work even while the window is open;
     // what writes (a library folder, board files) takes the lock
-    let writes = !inv.libraries.is_empty() || add_files.is_some();
+    let writes = !inv.libraries.is_empty() || !remove_libraries.is_empty() || add_files.is_some();
     let _instance = if matches!(inv.mode, Mode::List | Mode::Check(_)) && !writes {
         None
     } else {
@@ -213,7 +247,7 @@ fn main() -> ExitCode {
             }
         }
     };
-    match run_mode(&paths, &inv, add_files.as_deref()) {
+    match run_mode(&paths, &inv, &remove_libraries, add_files.as_deref()) {
         Ok(code) => ExitCode::from(code),
         Err(e) => {
             fail(&e);
@@ -222,11 +256,16 @@ fn main() -> ExitCode {
     }
 }
 
-fn run_mode(paths: &HubPaths, inv: &Invocation, add_files: Option<&str>) -> Result<u8, String> {
+fn run_mode(
+    paths: &HubPaths,
+    inv: &Invocation,
+    remove_libraries: &[String],
+    add_files: Option<&str>,
+) -> Result<u8, String> {
     let mut config = paths::config(paths)
         .map_err(|e| format!("couldn't read {}: {e}", display_path(&paths.config_file())))?;
-    if !inv.libraries.is_empty() {
-        configure(paths, &mut config, inv)?;
+    if !inv.libraries.is_empty() || !remove_libraries.is_empty() {
+        configure(paths, &mut config, inv, remove_libraries)?;
     }
     if let Some(src) = add_files {
         return add_board_files(paths, src);
@@ -254,7 +293,15 @@ fn game_of(slug: &str) -> &'static Game {
 }
 
 /// The library folders of the command line saved in `launcher.cfg`.
-fn configure(paths: &HubPaths, config: &mut HubConfig, inv: &Invocation) -> Result<(), String> {
+fn configure(
+    paths: &HubPaths,
+    config: &mut HubConfig,
+    inv: &Invocation,
+    remove_libraries: &[String],
+) -> Result<(), String> {
+    for dir in remove_libraries {
+        config.remove_library(&typed_path(dir, PathKind::Folder, "")?);
+    }
     for dir in &inv.libraries {
         config.add_library(&typed_path(&dir.to_string_lossy(), PathKind::Folder, "")?);
     }
@@ -477,6 +524,7 @@ fn play(
     let feed = if let Some(f) = &inv.test.script {
         Input::Script(read_script(f)?)
     } else if let Some(i) = &devices {
+        input::ensure_default_h_shifter(i);
         Input::Devices {
             tx: i.sender(),
             deadzone: settings.deadzone,
@@ -621,13 +669,22 @@ mod tests {
 
     #[test]
     fn add_files_is_taken_out_before_the_hub_parses_the_rest() {
-        let (add, rest) =
-            split_add_files(&args(&["--library", "/g", "--add-files", "/b"])).unwrap();
-        assert_eq!(add.as_deref(), Some("/b"));
-        assert_eq!(rest, ["--library", "/g"]);
-        let (add, _) = split_add_files(&args(&["--add-files=/b"])).unwrap();
-        assert_eq!(add.as_deref(), Some("/b"));
+        let extra = split_add_files(&args(&[
+            "--library",
+            "/g",
+            "--remove-library",
+            "/old",
+            "--add-files",
+            "/b",
+        ]))
+        .unwrap();
+        assert_eq!(extra.add_files.as_deref(), Some("/b"));
+        assert_eq!(extra.remove_libraries, ["/old"]);
+        assert_eq!(extra.rest, ["--library", "/g"]);
+        let extra = split_add_files(&args(&["--add-files=/b"])).unwrap();
+        assert_eq!(extra.add_files.as_deref(), Some("/b"));
         assert!(split_add_files(&args(&["--add-files"])).is_err());
+        assert!(split_add_files(&args(&["--remove-library"])).is_err());
     }
 
     #[test]

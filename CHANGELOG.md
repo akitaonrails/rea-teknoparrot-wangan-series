@@ -6,6 +6,39 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Added
+
+- 6-speed H-pattern shifter support (`Gear 1` through `Gear 6` plus neutral on
+  release between gates, with seamless sequential paddle fallback) across
+  Maximum Tune 3, 3DX+, 5, 5DX+, 6, 6R and 6RR: automatic default bindings
+  (`BUTTON 13-18`) on Logitech G25, G27, G29, G920 and G923 wheel bases, and a
+  6-gate `H-shifter` capture wizard on the Controls tab supporting wheel-port
+  and standalone USB shifters
+  ([#18](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/18)).
+- `--remove-library <folder>` CLI flag (alongside the Remove button on the Game
+  folders page) to remove a saved game library folder without editing
+  `launcher.cfg` by hand.
+- Added Logitech RS50 Direct Drive base (`046d:c276`) and dual-clutch rim
+  pedal axis recognition via `rea-launcher-sdk v0.16.0`.
+
+### Changed
+
+- Updated `rea-launcher-sdk` to `v0.16.0`.
+
+### Fixed
+
+- 60 Hz frame pacing on high-refresh monitors (120 / 144 / 240 Hz): Maximum
+  Tune 5, 5DX+, 6, 6R and 6RR now run with `DXVK_FRAME_RATE=60` under Wine,
+  and Maximum Tune 3 and 3DX+ pace `adm_swap_buffers` to a monotonic 60 Hz
+  frame period (`16_666_667 ns`) in
+  `patches/wal/0002-frame-pacer-60hz.patch` so simulation and race speed stay
+  at cabinet speed regardless of monitor refresh rate
+  ([#13](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/13)).
+- Linux / SteamOS / Bazzite Gaming Mode: when the launcher is already running
+  inside an outer `gamescope` session (`GAMESCOPE_WAYLAND_DISPLAY`), it skips
+  spawning a nested `gamescope` wrapper while keeping `NO_WSI` and read-only
+  `bwrap` binds.
+
 ## 0.8.1 - 2026-12-14
 
 ### Changed

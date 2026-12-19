@@ -1038,3 +1038,94 @@ fn the_controls_page_remaps_wheel_axes_and_high_buttons() {
     let ini = std::fs::read_to_string(paths.wheel_file()).unwrap();
     assert!(WheelProfile::<Button>::from_cfg(&ini).is_some(), "{ini}");
 }
+
+#[test]
+fn h_shifter_wizard_captures_six_gates_on_an_auxiliary_usb_shifter() {
+    use rea_launcher::wheel::{DeviceId, DeviceState, Source, wizard};
+    let t = tempfile::tempdir().unwrap();
+    let mut h = hub(t.path(), SIZE_720, &[]);
+    let wheel_id = DeviceId {
+        name: "MOZA R3 Racing Wheel".into(),
+        vid: 0x346e,
+        pid: 0x0005,
+        guid: "030000006e3400000500000011010000".into(),
+    };
+    let shifter_id = DeviceId {
+        name: "TH8A Shifter".into(),
+        vid: 0x044f,
+        pid: 0xb660,
+        guid: "030000004f04000060b6000011010000".into(),
+    };
+    let wheel_rest = DeviceState {
+        axes: vec![0, 0, -32768, 32767],
+        buttons: vec![false; 24],
+    };
+    let shifter_rest = DeviceState {
+        axes: vec![],
+        buttons: vec![false; 10],
+    };
+    let profile = WheelProfile::guess(
+        wheel_id.clone(),
+        &wheel_rest,
+        Some((Button::GearUp, Button::GearDown)),
+    );
+    h.state_mut().backend_mut().fake.snapshot = Some(Snapshot {
+        devices: vec![
+            DeviceInfo {
+                name: "MOZA R3 Racing Wheel".into(),
+                kind: Kind::Wheel,
+                haptic: true,
+            },
+            DeviceInfo {
+                name: "TH8A Shifter".into(),
+                kind: Kind::Other,
+                haptic: false,
+            },
+        ],
+        driver: Some(0),
+        ..Snapshot::default()
+    });
+    h.state_mut().backend_mut().fake.wheel_state = Some((
+        profile,
+        vec![(wheel_id, wheel_rest), (shifter_id, shifter_rest)],
+    ));
+    open_tab(&mut h, Tab::Controls);
+    click_button(&mut h, "H-shifter: -. Change");
+    h.run_steps((wizard::WARM_UP_TICKS as usize) + 2);
+    for gate in 0..6 {
+        h.state_mut()
+            .backend_mut()
+            .fake
+            .wheel_state
+            .as_mut()
+            .unwrap()
+            .1[1]
+            .1
+            .buttons[gate] = true;
+        h.run_steps(2);
+        h.state_mut()
+            .backend_mut()
+            .fake
+            .wheel_state
+            .as_mut()
+            .unwrap()
+            .1[1]
+            .1
+            .buttons[gate] = false;
+        h.run_steps(2);
+    }
+    assert!(says(&h, "H-shifter: AUX BUTTON 1-6. Saved."));
+    let paths = paths_in(t.path());
+    let ini = std::fs::read_to_string(paths.wheel_file()).unwrap();
+    let saved = WheelProfile::<Button>::from_cfg(&ini).unwrap();
+    assert_eq!(saved.aux.as_ref().unwrap().name, "TH8A Shifter");
+    for (i, gear) in Button::H_SHIFTER.into_iter().enumerate() {
+        let bind = saved
+            .buttons
+            .iter()
+            .find_map(|&(b, bind)| (b == gear).then_some(bind))
+            .unwrap();
+        assert_eq!(bind.source, Source::Aux);
+        assert_eq!(bind.button, i);
+    }
+}

@@ -108,8 +108,13 @@ downloads them. `wangan-launcher --add-files <folder>` does the same.
 - **Games**: a tile per game, its picture, edition, folder and state, and
   **Play** (or **Add files**). A game that can't start yet says why.
 - **Controls**: the wheels and pads the launcher sees, which one drives the
-  car, the pad layout (choose any row to rebind a button or trigger, saved
-  in `controls.cfg`), and a live check of steering, pedals, gear and buttons.
+  car, the pad or wheel layout (choose any row to rebind a button, trigger,
+  axis or 6-speed **H-shifter**, saved in `controls.cfg` or `wheel.ini`), and
+  a live check of steering, pedals, gear and buttons. Logitech G25, G27, G29,
+  G920 and G923 Driving Force Shifters bind gears 1 to 6 (`BUTTON 13-18`)
+  automatically; wheel-port and standalone USB H-shifters can be mapped with
+  the 6-gate **H-shifter** wizard, returning to neutral when released between
+  gates.
 - **Settings**: the selected game's options, saved as you change them,
   plus your game folders.
 
@@ -182,7 +187,8 @@ look for a 1920×1080 screen for that run only. `--look` followed by a
 picture flag makes the picture custom. A flag a game doesn't take is
 refused. Other commands: `--list` (what was found; works while the
 window is open), `--check [<game>]` (what could start, without starting),
-`--library <folder>`, `--add-files <path>`, `--help`. `--game <game>` is
+`--library <folder>`, `--remove-library <folder>`, `--add-files <path>`,
+`--help`. `--game <game>` is
 `--set`'s old name.
 
 ## Where things live

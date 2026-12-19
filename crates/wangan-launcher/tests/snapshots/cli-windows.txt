@@ -27,6 +27,8 @@ Test options for --play:
 
   wangan-launcher --help                   this text
 
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
+
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
 -- stderr
@@ -62,6 +64,8 @@ Test options for --play:
   --seconds <n>            stop the game after n seconds
 
   wangan-launcher --help                   this text
+
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
 
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
@@ -99,6 +103,8 @@ Test options for --play:
 
   wangan-launcher --help                   this text
 
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
+
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
 
@@ -134,6 +140,8 @@ Test options for --play:
   --seconds <n>            stop the game after n seconds
 
   wangan-launcher --help                   this text
+
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
 
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
@@ -171,6 +179,8 @@ Test options for --play:
 
   wangan-launcher --help                   this text
 
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
+
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
 
@@ -206,6 +216,8 @@ Test options for --play:
   --seconds <n>            stop the game after n seconds
 
   wangan-launcher --help                   this text
+
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
 
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
@@ -243,6 +255,8 @@ Test options for --play:
 
   wangan-launcher --help                   this text
 
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
+
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
 
@@ -279,6 +293,8 @@ Test options for --play:
 
   wangan-launcher --help                   this text
 
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
+
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
 
@@ -314,6 +330,8 @@ Test options for --play:
   --seconds <n>            stop the game after n seconds
 
   wangan-launcher --help                   this text
+
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
 
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
@@ -472,6 +490,8 @@ Test options for --play:
 
   wangan-launcher --help                   this text
 
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
+
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
 
@@ -537,6 +557,8 @@ Test options for --play:
 
   wangan-launcher --help                   this text
 
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
+
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
 
@@ -572,6 +594,8 @@ Test options for --play:
   --seconds <n>            stop the game after n seconds
 
   wangan-launcher --help                   this text
+
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
 
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
@@ -609,6 +633,8 @@ Test options for --play:
 
   wangan-launcher --help                   this text
 
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
+
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
 
@@ -644,6 +670,8 @@ Test options for --play:
   --seconds <n>            stop the game after n seconds
 
   wangan-launcher --help                   this text
+
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
 
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
@@ -681,6 +709,8 @@ Test options for --play:
 
   wangan-launcher --help                   this text
 
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
+
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
 
@@ -717,6 +747,8 @@ Test options for --play:
 
   wangan-launcher --help                   this text
 
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
+
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
 
@@ -752,6 +784,8 @@ Test options for --play:
   --seconds <n>            stop the game after n seconds
 
   wangan-launcher --help                   this text
+
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
 
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
@@ -805,6 +839,8 @@ Test options for --play:
 
   wangan-launcher --help                   this text
 
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
+
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
 
@@ -851,6 +887,8 @@ Test options for --play:
 
   wangan-launcher --help                   this text
 
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
+
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
 
@@ -889,6 +927,8 @@ Test options for --play:
 
   wangan-launcher --help                   this text
 
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
+
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need
 
@@ -926,6 +966,8 @@ Test options for --play:
   --seconds <n>            stop the game after n seconds
 
   wangan-launcher --help                   this text
+
+  wangan-launcher --remove-library <folder>  remove a library folder (repeatable)
 
 Board files:
   wangan-launcher --add-files <path>  look in a folder or zip for the files Wangan Midnight R and Maximum Tune need

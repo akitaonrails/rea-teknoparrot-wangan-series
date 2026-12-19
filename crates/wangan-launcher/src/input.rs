@@ -17,7 +17,7 @@ use std::path::Path;
 use rea_launcher::hub::HubPaths;
 use rea_launcher::hub::bindings::Bindings;
 use rea_launcher_native::feeder::{Frame, InputService, Wire};
-use wangan_core::input::{Button, Translator, default_pad_map};
+use wangan_core::input::{Button, Translator, apply_default_h_shifter, default_pad_map};
 use wangan_jvs::controls::Cabinet;
 use wangan_jvs::shared::QUIT;
 
@@ -43,6 +43,18 @@ pub fn service(paths: &HubPaths, bindings: &Bindings<Button>) -> InputService {
         Some((Button::GearUp, Button::GearDown)),
         Some(paths.wheel_file()),
     )
+}
+
+/// Seeds Logitech Driving Force Shifter gates (buttons 12..=17) on the
+/// input thread's active wheel profile when a compatible Logitech wheel base
+/// is connected and has no H-shifter bound yet.
+pub fn ensure_default_h_shifter(svc: &InputService) {
+    if let Some((mut profile, live)) = svc.wheel_state()
+        && let Some((_, state)) = live.first()
+        && apply_default_h_shifter(&mut profile, state.buttons.len())
+    {
+        svc.set_wheel_profile(profile);
+    }
 }
 
 /// A game's input block: the cabinet's controls (the gear kept between

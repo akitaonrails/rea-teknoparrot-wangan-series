@@ -256,6 +256,8 @@ pub fn plan_on(game: &Game, rt: &Path, prefix: &Path, s: &Settings, host: &Host)
                 ),
                 ("WINEDEBUG".to_string(), "-all".to_string()),
                 ("WINEDLLOVERRIDES".to_string(), "d3d11,dxgi=n,b".to_string()),
+                // ES3B games tie simulation speed to frame rate; cap DXVK to the cabinet's 60 Hz (#13).
+                ("DXVK_FRAME_RATE".to_string(), "60".to_string()),
             ];
             wine_env.extend(extra_env.iter().cloned());
             let mut helpers = vec![Command {
@@ -461,6 +463,11 @@ mod tests {
             p.game
                 .env
                 .contains(&("WINEDLLOVERRIDES".into(), "d3d11,dxgi=n,b".into()))
+        );
+        assert!(
+            p.game
+                .env
+                .contains(&("DXVK_FRAME_RATE".into(), "60".into()))
         );
         assert!(
             p.files[0]

@@ -447,11 +447,13 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt5/input.block --log Z:/d
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt5/wmn5r.exe
   cwd /data/runtimes/mt5
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt5/teknoparrot.ini
 [GlobalHotkeys]
 ExitKey=0x1B
@@ -493,11 +495,13 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt5/input.block --log Z:/d
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt5/wmn5r.exe
   cwd /data/runtimes/mt5
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt5/teknoparrot.ini
 (same text as in mt5 / linux, wine from PATH / defaults)
 == mt5 / linux, wine from PATH / smooth-720p
@@ -509,11 +513,13 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt5/input.block --log Z:/d
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt5/wmn5r.exe
   cwd /data/runtimes/mt5
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt5/teknoparrot.ini
 (same text as in mt5 / linux, wine from PATH / defaults)
 == mt5 / linux, bundled wine / defaults
@@ -525,12 +531,14 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt5/wmn5r.exe
   cwd /data/runtimes/mt5
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt5/teknoparrot.ini
 (same text as in mt5 / linux, wine from PATH / defaults)
@@ -543,12 +551,14 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt5/wmn5r.exe
   cwd /data/runtimes/mt5
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt5/teknoparrot.ini
 (same text as in mt5 / linux, wine from PATH / defaults)
@@ -561,12 +571,14 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt5/wmn5r.exe
   cwd /data/runtimes/mt5
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt5/teknoparrot.ini
 (same text as in mt5 / linux, wine from PATH / defaults)
@@ -606,11 +618,13 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt5dxp/input.block --log Z
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt5dxp/wmn5r.exe
   cwd /data/runtimes/mt5dxp
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt5dxp/teknoparrot.ini
 [GlobalHotkeys]
 ExitKey=0x1B
@@ -650,11 +664,13 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt5dxp/input.block --log Z
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt5dxp/wmn5r.exe
   cwd /data/runtimes/mt5dxp
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt5dxp/teknoparrot.ini
 (same text as in mt5dxp / linux, wine from PATH / defaults)
 == mt5dxp / linux, wine from PATH / smooth-720p
@@ -666,11 +682,13 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt5dxp/input.block --log Z
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt5dxp/wmn5r.exe
   cwd /data/runtimes/mt5dxp
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt5dxp/teknoparrot.ini
 (same text as in mt5dxp / linux, wine from PATH / defaults)
 == mt5dxp / linux, bundled wine / defaults
@@ -682,12 +700,14 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt5dxp/wmn5r.exe
   cwd /data/runtimes/mt5dxp
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt5dxp/teknoparrot.ini
 (same text as in mt5dxp / linux, wine from PATH / defaults)
@@ -700,12 +720,14 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt5dxp/wmn5r.exe
   cwd /data/runtimes/mt5dxp
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt5dxp/teknoparrot.ini
 (same text as in mt5dxp / linux, wine from PATH / defaults)
@@ -718,12 +740,14 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt5dxp/wmn5r.exe
   cwd /data/runtimes/mt5dxp
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt5dxp/teknoparrot.ini
 (same text as in mt5dxp / linux, wine from PATH / defaults)
@@ -763,16 +787,19 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt6/input.block --log Z:/d
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 helper 1: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6/AMCUS/AMAuthd.exe
   cwd /data/runtimes/mt6
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6/wmn6r.exe
   cwd /data/runtimes/mt6
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt6/teknoparrot.ini
 [GlobalHotkeys]
 ExitKey=0x1B
@@ -812,16 +839,19 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt6/input.block --log Z:/d
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 helper 1: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6/AMCUS/AMAuthd.exe
   cwd /data/runtimes/mt6
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6/wmn6r.exe
   cwd /data/runtimes/mt6
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt6/teknoparrot.ini
 (same text as in mt6 / linux, wine from PATH / defaults)
 == mt6 / linux, wine from PATH / smooth-720p
@@ -833,16 +863,19 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt6/input.block --log Z:/d
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 helper 1: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6/AMCUS/AMAuthd.exe
   cwd /data/runtimes/mt6
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6/wmn6r.exe
   cwd /data/runtimes/mt6
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt6/teknoparrot.ini
 (same text as in mt6 / linux, wine from PATH / defaults)
 == mt6 / linux, bundled wine / defaults
@@ -854,18 +887,21 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 helper 1: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6/AMCUS/AMAuthd.exe
   cwd /data/runtimes/mt6
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6/wmn6r.exe
   cwd /data/runtimes/mt6
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt6/teknoparrot.ini
 (same text as in mt6 / linux, wine from PATH / defaults)
@@ -878,18 +914,21 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 helper 1: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6/AMCUS/AMAuthd.exe
   cwd /data/runtimes/mt6
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6/wmn6r.exe
   cwd /data/runtimes/mt6
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt6/teknoparrot.ini
 (same text as in mt6 / linux, wine from PATH / defaults)
@@ -902,18 +941,21 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 helper 1: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6/AMCUS/AMAuthd.exe
   cwd /data/runtimes/mt6
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6/wmn6r.exe
   cwd /data/runtimes/mt6
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt6/teknoparrot.ini
 (same text as in mt6 / linux, wine from PATH / defaults)
@@ -959,11 +1001,13 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt6r/input.block --log Z:/
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6r/wmn6r.exe
   cwd /data/runtimes/mt6r
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt6r/teknoparrot.ini
 [GlobalHotkeys]
 ExitKey=0x1B
@@ -1009,11 +1053,13 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt6r/input.block --log Z:/
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6r/wmn6r.exe
   cwd /data/runtimes/mt6r
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt6r/teknoparrot.ini
 (same text as in mt6r / linux, wine from PATH / defaults)
 == mt6r / linux, wine from PATH / smooth-720p
@@ -1025,11 +1071,13 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt6r/input.block --log Z:/
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6r/wmn6r.exe
   cwd /data/runtimes/mt6r
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt6r/teknoparrot.ini
 (same text as in mt6r / linux, wine from PATH / defaults)
 == mt6r / linux, bundled wine / defaults
@@ -1041,12 +1089,14 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6r/wmn6r.exe
   cwd /data/runtimes/mt6r
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt6r/teknoparrot.ini
 (same text as in mt6r / linux, wine from PATH / defaults)
@@ -1059,12 +1109,14 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6r/wmn6r.exe
   cwd /data/runtimes/mt6r
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt6r/teknoparrot.ini
 (same text as in mt6r / linux, wine from PATH / defaults)
@@ -1077,12 +1129,14 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6r/wmn6r.exe
   cwd /data/runtimes/mt6r
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt6r/teknoparrot.ini
 (same text as in mt6r / linux, wine from PATH / defaults)
@@ -1122,16 +1176,19 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt6rr/input.block --log Z:
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 helper 1: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6rr/AMCUS/AMAuthd.exe
   cwd /data/runtimes/mt6rr
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6rr/wmn6r.exe
   cwd /data/runtimes/mt6rr
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt6rr/teknoparrot.ini
 [GlobalHotkeys]
 ExitKey=0x1B
@@ -1182,16 +1239,19 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt6rr/input.block --log Z:
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 helper 1: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6rr/AMCUS/AMAuthd.exe
   cwd /data/runtimes/mt6rr
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6rr/wmn6r.exe
   cwd /data/runtimes/mt6rr
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt6rr/teknoparrot.ini
 (same text as in mt6rr / linux, wine from PATH / defaults)
 == mt6rr / linux, wine from PATH / smooth-720p
@@ -1203,16 +1263,19 @@ helper 0: wine wangan-io.exe --block Z:/data/runtimes/mt6rr/input.block --log Z:
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 helper 1: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6rr/AMCUS/AMAuthd.exe
   cwd /data/runtimes/mt6rr
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 game: wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6rr/wmn6r.exe
   cwd /data/runtimes/mt6rr
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
 file /data/runtimes/mt6rr/teknoparrot.ini
 (same text as in mt6rr / linux, wine from PATH / defaults)
 == mt6rr / linux, bundled wine / defaults
@@ -1224,18 +1287,21 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 helper 1: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6rr/AMCUS/AMAuthd.exe
   cwd /data/runtimes/mt6rr
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6rr/wmn6r.exe
   cwd /data/runtimes/mt6rr
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt6rr/teknoparrot.ini
 (same text as in mt6rr / linux, wine from PATH / defaults)
@@ -1248,18 +1314,21 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 helper 1: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6rr/AMCUS/AMAuthd.exe
   cwd /data/runtimes/mt6rr
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6rr/wmn6r.exe
   cwd /data/runtimes/mt6rr
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt6rr/teknoparrot.ini
 (same text as in mt6rr / linux, wine from PATH / defaults)
@@ -1272,18 +1341,21 @@ helper 0: /pkg/components/wine/bin/wine wangan-io.exe --block Z:/data/runtimes/m
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 helper 1: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6rr/AMCUS/AMAuthd.exe
   cwd /data/runtimes/mt6rr
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 game: /pkg/components/wine/bin/wine OpenParrotLoader64.exe OpenParrot64 Z:/data/runtimes/mt6rr/wmn6r.exe
   cwd /data/runtimes/mt6rr
   env WINEPREFIX=/data/prefix
   env WINEDEBUG=-all
   env WINEDLLOVERRIDES=d3d11,dxgi=n,b
+  env DXVK_FRAME_RATE=60
   env LD_LIBRARY_PATH=/pkg/components/wine/lib/ffmpeg:/usr/lib
 file /data/runtimes/mt6rr/teknoparrot.ini
 (same text as in mt6rr / linux, wine from PATH / defaults)
