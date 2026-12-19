@@ -557,3 +557,8 @@ this run is not the attract-mode comparison above (that one used Arch's
 Not checked: the game on AMD or Intel hardware (still llvmpipe only), and
 the mirror copy (`thirdparty` release), which has to be uploaded before the
 fallback URL works.
+
+## Pending hardware verification (`rea-launcher-sdk v0.17.0` and `#3`, 2026-12-19)
+
+- Windows ES3B and MT5DX+ startup and authentication fixes (#3: `AMCUS/muchacd.log` `"Service started"` wait, 6RR `WritableConfig.ini` preservation/defaults and `getaddrinfo` host fallbacks, active local IPv4 substitution for MT6-family `RouterIP`/`NetworkIp`/`NetworkAdapterIP`, MT5/5DX+/6RR null-safe save pointers and static `std::string` IP storage, `MFStartup` `DebugBreak` bypass, and `OpenParrot_Cars`/`mileage.dat`/6RR root `./F*`/`./G*`/`./J*` save mirroring): verified by unit tests, patch application checks, and headless Wine tests; confirmation on a native Windows 11 PC is still pending.
+- SDL 3.4.22 + `libusb 1.0.30` (`initial-d#32`) on a physical Nintendo Switch 2 Pro Controller (`057e:2069`) over USB, and visible desktop gameplay with focus-gated keyboard driving (`initial-d#34`).

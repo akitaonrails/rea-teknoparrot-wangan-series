@@ -94,6 +94,67 @@ fn teknoparrot_ini(id: GameId) -> Option<&'static str> {
     })
 }
 
+/// `teknoparrot.ini` for `id`, substituting the active local IPv4 address for
+/// the MT6-family router/adapter keys (`RouterIP`, `NetworkIp`, and 6RR's
+/// `NetworkAdapterIP`) when `local_ip` is provided. MT5 and MT5DX+ keep
+/// `NetworkAdapterIP=0.0.0.0` (`INADDR_ANY`) for their local multicast socket.
+pub fn teknoparrot_ini_for(id: GameId, local_ip: Option<&str>) -> Option<String> {
+    let base = teknoparrot_ini(id)?;
+    let Some(ip) = local_ip.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Some(base.to_string());
+    };
+    let mut out = String::with_capacity(base.len() + 32);
+    for line in base.split_inclusive('\n') {
+        let nl = if line.ends_with("\r\n") {
+            "\r\n"
+        } else if line.ends_with('\n') {
+            "\n"
+        } else {
+            ""
+        };
+        let body = &line[..line.len() - nl.len()];
+        if body.starts_with("RouterIP=") {
+            out.push_str("RouterIP=");
+            out.push_str(ip);
+            out.push_str(nl);
+        } else if body.starts_with("NetworkIp=") {
+            out.push_str("NetworkIp=");
+            out.push_str(ip);
+            out.push_str(nl);
+        } else if id == GameId::Mt6rr && body.starts_with("NetworkAdapterIP=") {
+            out.push_str("NetworkAdapterIP=");
+            out.push_str(ip);
+            out.push_str(nl);
+        } else {
+            out.push_str(line);
+        }
+    }
+    Some(out)
+}
+
+/// Replaces `teknoparrot.ini` in `plan.files` using `local_ip` when `id` is an
+/// ES3B title.
+pub fn apply_local_ip(plan: &mut Plan, id: GameId, local_ip: Option<&str>) {
+    if let Some(ini) = teknoparrot_ini_for(id, local_ip) {
+        for (path, text) in &mut plan.files {
+            if path.file_name().is_some_and(|n| n == "teknoparrot.ini") {
+                *text = ini;
+                break;
+            }
+        }
+    }
+}
+
+/// Whether `c` launches the ALL.NET / Mucha authentication daemon (`AMAuthd.exe`).
+pub fn is_amauth_helper(c: &Command) -> bool {
+    c.args.iter().any(|a| {
+        let lower = a.to_ascii_lowercase();
+        lower.ends_with("\\amauthd.exe")
+            || lower.ends_with("/amauthd.exe")
+            || lower == "amauthd.exe"
+    })
+}
+
 /// WanganArcadeLoader's `config.toml`. The dongle serial is the one the
 /// loader ships in its own template.
 pub fn wal_config(render: Size, deadzone: f32) -> String {
@@ -489,8 +550,41 @@ mod tests {
         )
         .unwrap();
         assert_eq!(p.helpers.len(), 2);
+        assert!(is_amauth_helper(&p.helpers[1]));
+        assert!(!is_amauth_helper(&p.helpers[0]));
         assert!(p.helpers[1].args[2].ends_with(r"AMCUS\AMAuthd.exe"));
         assert!(p.files[0].1.contains("[Resolution]\nRES=1360x768"));
+        assert!(p.files[0].1.contains("NetworkAdapterIP=127.0.0.1"));
+        assert!(p.files[0].1.contains("ServerHost=127.0.0.1"));
+        assert!(p.files[0].1.contains("[Authentication]\nNetID=1234"));
+    }
+
+    #[test]
+    fn local_ip_updates_mt6_family_router_and_adapter_ips_without_touching_mt5_multicast() {
+        let ip = Some("192.168.0.125");
+        let mt6 = teknoparrot_ini_for(GameId::Mt6, ip).unwrap();
+        assert!(mt6.contains("RouterIP=192.168.0.125\n"), "{mt6}");
+        assert!(!mt6.contains("192.168.1.1"));
+
+        let mt6r = teknoparrot_ini_for(GameId::Mt6r, ip).unwrap();
+        assert!(mt6r.contains("NetworkIp=192.168.0.125"), "{mt6r}");
+        assert!(!mt6r.contains("192.168.1.1"));
+
+        let mt6rr = teknoparrot_ini_for(GameId::Mt6rr, ip).unwrap();
+        assert!(
+            mt6rr.contains("NetworkAdapterIP=192.168.0.125\n"),
+            "{mt6rr}"
+        );
+        assert!(mt6rr.contains("NetworkIp=192.168.0.125\n"), "{mt6rr}");
+        assert!(!mt6rr.contains("192.168.1.1"));
+
+        for id in [GameId::Mt5, GameId::Mt5dxp] {
+            let ini = teknoparrot_ini_for(id, ip).unwrap();
+            assert!(
+                ini.contains("NetworkAdapterIP=0.0.0.0\n"),
+                "{id:?} keeps INADDR_ANY for multicast: {ini}"
+            );
+        }
     }
 
     #[test]

@@ -1,7 +1,7 @@
 # Every file of the Windows package (sdk/packaging/smoke-package.sh): anything
 # else fails the check, so no game file or stray build output can ship.
 wangan-launcher.exe
-SDL2.dll
+libusb-1.0.dll
 README.txt
 licenses/*
 components/art/*.jpg

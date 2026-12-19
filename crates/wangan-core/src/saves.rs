@@ -9,9 +9,11 @@
 //!   in the runtime root.
 //! - **Namco ES3B** (MT5, MT5DX+, MT6, MT6R, MT6RR): `card.ini` (seeded once
 //!   with a stable Banapass card ID if absent), OpenParrot's local save files
-//!   (`openprogress.sav`, `mileage.sav`, `stars.bin`, `Setting*.bin`,
-//!   `card_*.bin`), cabinet settings/backup files (`F*.lua.gz`, `G*.lua.gz`,
-//!   `BK_*.dat`), and the `TP/` and `TeknoParrot/` save folders.
+//!   (`openprogress.sav`, `mileage.sav`, `mileage.dat`, `stars.bin`,
+//!   `Setting*.bin`, `card_*.bin`), cabinet settings/backup files
+//!   (`F*/G*/J*.lua.gz`, `F*/G*/J*.bin.gz`, `FBK_*/GBK_*/JBK_*.bin`,
+//!   `BK_*.dat`, `BK_*.bin`), and the `TP/`, `TeknoParrot/`, and
+//!   `OpenParrot_Cars/` save folders.
 //! - **Namco System 246** (Wangan Midnight R): `memcards/NM00005.ps2` and
 //!   BIOS NVRAM (`bios/*.nvm`, `bios/*.mec`) — never the BIOS ROM itself.
 //!
@@ -66,6 +68,10 @@ impl Report {
     }
 }
 
+/// Subfolders inside an ES3B runtime where OpenParrot modules store car and
+/// cabinet save data.
+const ES3B_SAVE_SUBDIRS: [&str; 3] = ["TP", "TeknoParrot", "OpenParrot_Cars"];
+
 /// Brings `<data>/saves/<slug>/` and `rt` in step before the game starts.
 pub fn sync_before(game: &Game, rt: &Path, saves: &Path) -> io::Result<Report> {
     let mut report = Report::default();
@@ -86,7 +92,7 @@ pub fn sync_before(game: &Game, rt: &Path, saves: &Path) -> io::Result<Report> {
                 .only(&is_es3b_root_save)
                 .before()?;
             report.extend("", m);
-            for sub in ["TP", "TeknoParrot"] {
+            for sub in ES3B_SAVE_SUBDIRS {
                 let rt_sub = rt.join(sub);
                 let sv_sub = saves.join(sub);
                 if has_any_file(&rt_sub) || has_any_file(&sv_sub) {
@@ -147,7 +153,7 @@ pub fn sync_after(game: &Game, rt: &Path, saves: &Path) -> io::Result<Vec<String
                     .only(&is_es3b_root_save)
                     .after()?,
             );
-            for sub in ["TP", "TeknoParrot"] {
+            for sub in ES3B_SAVE_SUBDIRS {
                 let rt_sub = rt.join(sub);
                 let sv_sub = saves.join(sub);
                 if has_any_file(&rt_sub) || has_any_file(&sv_sub) {
@@ -205,17 +211,22 @@ pub fn is_n2_save(rel: &str) -> bool {
 /// Player card, progress, and cabinet settings files in an ES3B runtime root.
 pub fn is_es3b_root_save(rel: &str) -> bool {
     let lower = rel.to_ascii_lowercase();
+    let drive_prefixed = lower.starts_with('f') || lower.starts_with('g') || lower.starts_with('j');
+    let drive_backup_prefix =
+        lower.starts_with("fbk_") || lower.starts_with("gbk_") || lower.starts_with("jbk_");
     matches!(
         lower.as_str(),
         "card.ini"
             | "openprogress.sav"
             | "mileage.sav"
+            | "mileage.dat"
             | "stars.bin"
             | "setting1.bin"
             | "setting2.bin"
     ) || (lower.starts_with("card_") && lower.ends_with(".bin"))
-        || ((lower.starts_with('f') || lower.starts_with('g')) && lower.ends_with(".lua.gz"))
-        || (lower.starts_with("bk_") && lower.ends_with(".dat"))
+        || (drive_prefixed && (lower.ends_with(".lua.gz") || lower.ends_with(".bin.gz")))
+        || (drive_backup_prefix && (lower.ends_with(".bin") || lower.ends_with(".dat")))
+        || (lower.starts_with("bk_") && (lower.ends_with(".dat") || lower.ends_with(".bin")))
 }
 
 /// System 246 dongle/memory card files (`*.ps2`).
@@ -308,22 +319,40 @@ mod tests {
         assert!(!sv.join("OpenParrot64.dll").exists());
         assert!(!sv.join("teknoparrot.ini").exists());
 
-        // Game writes progress, a car card, cabinet settings, and a TP/ file
+        // Game writes progress, mileage.dat, 6RR ./F* backups, OpenParrot_Cars/, and TP/
         put(&rt.join("openprogress.sav"), b"prog", 0);
+        put(&rt.join("mileage.dat"), b"miles8b!", 0);
         put(&rt.join("card_abc_1.bin"), b"car1", 0);
         put(&rt.join("Fsetting.lua.gz"), b"gz", 0);
+        put(&rt.join("FBK_W6W_DriveOpe.bin"), b"driveope", 0);
+        put(&rt.join("FBK_W6W_System.bin"), b"sys", 0);
+        put(&rt.join("Foperation_W6W.bin.gz"), b"op", 0);
+        put(&rt.join("OpenParrot_Cars/0000001A.car"), b"rx8", 0);
         put(&rt.join("TP/save.dat"), b"tp", 0);
 
         let after = sync_after(g, &rt, &sv).unwrap();
         for f in [
+            "FBK_W6W_DriveOpe.bin",
+            "FBK_W6W_System.bin",
+            "Foperation_W6W.bin.gz",
             "Fsetting.lua.gz",
             "card_abc_1.bin",
+            "mileage.dat",
             "openprogress.sav",
+            "OpenParrot_Cars/0000001A.car",
             "TP/save.dat",
         ] {
             assert!(after.iter().any(|x| x == f), "missing {f} in {after:?}");
         }
         assert_eq!(fs::read(sv.join("TP/save.dat")).unwrap(), b"tp");
+        assert_eq!(
+            fs::read(sv.join("OpenParrot_Cars/0000001A.car")).unwrap(),
+            b"rx8"
+        );
+        assert_eq!(
+            fs::read(sv.join("FBK_W6W_DriveOpe.bin")).unwrap(),
+            b"driveope"
+        );
 
         // Player customizes card.ini: next sync_before never overwrites it
         put(&sv.join("card.ini"), b"[card]\nchipId=CUSTOM\n", 100);

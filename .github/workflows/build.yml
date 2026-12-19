@@ -27,20 +27,20 @@ env:
 
 jobs:
   ci:
-    uses: akitaonrails/rea-launcher-sdk/.github/workflows/launcher-ci.yml@v0.16.0
+    uses: akitaonrails/rea-launcher-sdk/.github/workflows/launcher-ci.yml@v0.17.0
     with:
       concurrency-key: linux
       rust-target: ""
-      apt-packages: libsdl2-dev
+      apt-packages: cmake pkg-config libudev-dev libusb-1.0-0-dev
       shell-syntax: scripts/*.sh sdk/packaging/*.sh
       shell-tests: ""
       imports-check: false
 
   # The Windows code (the direct game session, the runtime junctions) is
   # linted for its target and its tests run under Wine, headless
-  # (STANDARDS: Windows code is run, not only linted), with the pinned SDL2
-  # MinGW package linked in. The Wine the Linux package ships (11.22):
-  # Ubuntu's Wine 9 does not follow directory junctions.
+  # (STANDARDS: Windows code is run, not only linted), with statically linked
+  # SDL 3.4.22. The Wine the Linux package ships (11.23): Ubuntu's Wine 9 does
+  # not follow directory junctions.
   windows-tests:
     # ubuntu-24.04: 26.04's wine package keeps wineserver off PATH
     runs-on: ubuntu-24.04
@@ -51,7 +51,7 @@ jobs:
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 lld wine wine64 wine32:i386 curl
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 cmake lld wine wine64 wine32:i386 curl
       - name: Rust
         run: |
           rustup toolchain install stable --profile minimal --component clippy
@@ -59,15 +59,11 @@ jobs:
           rustup target add x86_64-pc-windows-gnu
       - name: Windows target links with lld
         run: sh sdk/packaging/check-lld.sh x86_64-pc-windows-gnu
-      - name: SDL2 (pinned MinGW package)
-        run: |
-          scripts/build-launcher.sh sdl2
-          echo "SDL2_LIB=$(ls -d "$PWD"/dist/sdl2/SDL2-*/x86_64-w64-mingw32)/lib" >> "$GITHUB_ENV"
       - name: Clippy (x86_64-pc-windows-gnu)
         run: |
-          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="-C link-arg=-fuse-ld=lld -L $SDL2_LIB"
+          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="-C link-arg=-fuse-ld=lld"
           cargo clippy --workspace --all-targets --locked --target x86_64-pc-windows-gnu -- -D warnings
-      - name: Wine 11.22 (pinned)
+      - name: Wine (pinned)
         run: |
           . sdk/packaging/pins.sh
           PIN_FILE=packaging/components.pins
@@ -76,9 +72,9 @@ jobs:
           echo "$RUNNER_TEMP/wine/bin" >> "$GITHUB_PATH"
       - name: Tests under Wine
         run: |
+          unset DISPLAY WAYLAND_DISPLAY
           wine --version
-          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="-C link-arg=-fuse-ld=lld -L $SDL2_LIB"
-          export WINEPATH="Z:$(printf '%s' "$PWD/dist/sdl2" | tr / '\\')"
+          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="-C link-arg=-fuse-ld=lld"
           sdk/scripts/wine-test --target x86_64-pc-windows-gnu --locked --workspace
 
   # OpenParrot64.dll + OpenParrotLoader64.exe with MSVC, as upstream's
@@ -107,6 +103,10 @@ jobs:
           grep -n "mForceFeedback\|mIcCardVender" "$s/openparrot-wmmt/OpenParrot/src/Functions/Games/ES3X/WMMT6RR.cpp" | head -5
           grep -n "return GameExitCode();" "$s/openparrot-wmmt/OpenParrotLoader/src/main.cpp"
           grep -n "HookHidPreparsedData();" "$s/openparrot/OpenParrot/src/Functions/Games/ES3X/WMMT6.cpp" "$s/openparrot/OpenParrot/src/Functions/Games/ES3X/WMMT6_LEG.cpp" "$s/openparrot/OpenParrot/src/Functions/Games/ES3X/WMMT6R.cpp" "$s/openparrot-wmmt/OpenParrot/src/Functions/Games/ES3X/WMMT6RR.cpp"
+          grep -n "dxpSaveBase\|ipaddrdxplusStorage" "$s/openparrot/OpenParrot/src/Functions/Games/ES3X/WMMT5DXPlus.cpp" | head -5
+          grep -n "mt5SaveBase\|ipaddrStorage" "$s/openparrot/OpenParrot/src/Functions/Games/ES3X/WMMT5.cpp" | head -5
+          grep -n "keepExistingWritable\|resolveAmAuthRouterHost" "$s/openparrot-wmmt/OpenParrot/src/Functions/Games/ES3X/AMAuthd.cpp" | head -5
+          grep -n "ipaddrStorage" "$s/openparrot-wmmt/OpenParrot/src/Functions/Games/ES3X/WMMT6RR.cpp" | head -5
       - uses: microsoft/setup-msbuild@v2
       - name: Build
         shell: cmd
@@ -142,7 +142,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: System packages
-        run: pacman -Syu --noconfirm --needed git mingw-w64-gcc lld rustup curl
+        run: pacman -Syu --noconfirm --needed git mingw-w64-gcc lld rustup curl cmake bzip2
       - uses: actions/checkout@v5
       - name: Rust
         run: rustup default stable && rustup target add x86_64-pc-windows-gnu
@@ -154,8 +154,8 @@ jobs:
         run: |
           mkdir -p dist/windows
           cp target/x86_64-pc-windows-gnu/release/wangan-launcher.exe target/x86_64-pc-windows-gnu/release/wangan-io.exe dist/windows/
-          cp dist/sdl2/SDL2.dll dist/windows/
-          cp dist/sdl2/SDL2-*/LICENSE.txt dist/windows/SDL2-LICENSE.txt
+          cp dist/sdl3/libusb-1.0.dll dist/windows/
+          cp dist/sdl3/libusb-COPYING.txt dist/windows/libusb-COPYING.txt
       - uses: actions/upload-artifact@v4
         with:
           name: windows-programs
@@ -177,7 +177,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends build-essential gcc-multilib g++-multilib \
             cmake pkg-config ca-certificates git curl xz-utils patch \
-            libsdl2-dev libsdl2-dev:i386 libdbus-1-dev:i386 libdecor-0-dev:i386 \
+            libdbus-1-dev libudev-dev libusb-1.0-0-dev libsdl2-dev:i386 libdbus-1-dev:i386 libdecor-0-dev:i386 \
             libxrandr-dev:i386 libxinerama-dev:i386 libxcursor-dev:i386 libxi-dev:i386 \
             libgl-dev:i386 libglib2.0-dev:i386 libibus-1.0-dev:i386 libdrm-dev:i386
       - uses: actions/checkout@v5
@@ -187,13 +187,10 @@ jobs:
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - name: Launcher
         run: |
-          # libSDL2 ships in lib/ beside the program, found through its RUNPATH
-          RUSTFLAGS='-C link-arg=-Wl,-rpath,$ORIGIN/lib' cargo build --release --locked -p wangan-launcher
-          mkdir -p dist/linux/lib
+          cargo build --release --locked -p wangan-launcher
+          mkdir -p dist/linux
           cp target/release/wangan-launcher dist/linux/
-          cp -L "$(ldconfig -p | awk '$1 == "libSDL2-2.0.so.0" && /x86-64/ { print $NF; exit }')" dist/linux/lib/
-          cp /usr/share/doc/libsdl2-2.0-0/copyright dist/linux/SDL2-copyright.txt
-          readelf -d dist/linux/wangan-launcher | grep -E "RUNPATH|NEEDED"
+          readelf -d dist/linux/wangan-launcher | grep -E "NEEDED"
       - name: WanganArcadeLoader
         run: |
           rustup target add i686-unknown-linux-gnu
@@ -266,7 +263,7 @@ jobs:
       contents: write
       id-token: write
       attestations: write
-    uses: akitaonrails/rea-launcher-sdk/.github/workflows/launcher-release.yml@v0.16.0
+    uses: akitaonrails/rea-launcher-sdk/.github/workflows/launcher-release.yml@v0.17.0
     with:
       package: wangan-launcher
       artifact-pattern: WanganLauncher-*

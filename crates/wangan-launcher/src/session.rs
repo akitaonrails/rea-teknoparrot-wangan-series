@@ -62,6 +62,12 @@ const GRACE: Duration = Duration::from_secs(5);
 
 /// The pause after each helper, as TeknoParrotUI makes.
 const HELPER_PAUSE: Duration = Duration::from_secs(2);
+/// Additional bounded wait after `OpenParrotLoader64`'s 2 s injection delay
+/// for `AMAuthd.exe` to spawn `muchacd.exe` and log `"Service started"`.
+const AMAUTH_READY_TIMEOUT: Duration = Duration::from_secs(10);
+/// Brief settle delay after `"Service started"` so `muchacd`'s listening TCP
+/// socket (`127.0.0.1:12345`) is ready before the game connects.
+const AMAUTH_SETTLE: Duration = Duration::from_millis(300);
 
 pub struct Prepared {
     pub plan: Plan,
@@ -171,8 +177,11 @@ pub fn prepare(
     if game.route == Route::System246 {
         prepare_sys246(paths, game, entry, &rt)?;
     }
-    let plan = launch::plan_on(game, &rt, &paths::prefix(paths), settings, &host)
+    let mut plan = launch::plan_on(game, &rt, &paths::prefix(paths), settings, &host)
         .context("this game has no launch route yet")?;
+    if game.route == Route::Es3b {
+        launch::apply_local_ip(&mut plan, game.id, detect_local_ipv4().as_deref());
+    }
     for (path, text) in &plan.files {
         fsx::write_atomic(path, text)?;
     }
@@ -571,15 +580,85 @@ fn sh_command(c: &launch::Command) -> String {
     s
 }
 
-/// The shell script gamescope runs: helpers in the background (a short
-/// pause each, as TeknoParrotUI waits a second per helper), then the game.
+/// Active outbound IPv4 address for populating MT6-family `RouterIP`,
+/// `NetworkIp`, and 6RR's `NetworkAdapterIP` without sending any traffic on
+/// the wire.
+fn detect_local_ipv4() -> Option<String> {
+    let sock = std::net::UdpSocket::bind((std::net::Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    // RFC 5737 TEST-NET-1: `connect` on a UDP socket only queries the OS
+    // routing table and never transmits a packet.
+    sock.connect((std::net::Ipv4Addr::new(192, 0, 2, 1), 80))
+        .ok()?;
+    match sock.local_addr().ok()?.ip() {
+        std::net::IpAddr::V4(ip) if !ip.is_unspecified() && !ip.is_loopback() => {
+            Some(ip.to_string())
+        }
+        _ => None,
+    }
+}
+
+fn muchacd_log_path(rt: &Path) -> PathBuf {
+    rt.join("AMCUS").join("muchacd.log")
+}
+
+/// Waits up to `timeout` for `muchacd.log` to append `"Service started"` past
+/// `prior_len`, then sleeps `settle` so the NIPC TCP port is bound before the
+/// game connects.
+fn wait_for_muchacd_ready(
+    log_path: &Path,
+    prior_len: u64,
+    timeout: Duration,
+    settle: Duration,
+) -> bool {
+    let deadline = Instant::now() + timeout;
+    loop {
+        if let Ok(bytes) = fs::read(log_path)
+            && (bytes.len() as u64) > prior_len
+            && String::from_utf8_lossy(&bytes[prior_len as usize..]).contains("Service started")
+        {
+            if !settle.is_zero() {
+                std::thread::sleep(settle);
+            }
+            return true;
+        }
+        if Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// The shell script gamescope runs: helpers in the background (with a
+/// `muchacd.log` readiness wait for `AMAuthd.exe`), then the game.
 pub fn script_text(plan: &Plan) -> String {
     let mut s = String::from("set -u\n");
     for h in &plan.helpers {
-        s.push_str(&format!(
-            "( {} ) >/dev/null 2>&1 &\nsleep 2\n",
-            sh_command(h)
-        ));
+        if launch::is_amauth_helper(h) {
+            let cwd = h.cwd.to_string_lossy();
+            let mucha_log = sh_quote(&format!("{}/AMCUS/muchacd.log", cwd.trim_end_matches('/')));
+            s.push_str(&format!(
+                "_mucha_log={mucha_log}\n\
+                 _mucha_off=0\n\
+                 [ -f \"$_mucha_log\" ] && _mucha_off=$(wc -c < \"$_mucha_log\" 2>/dev/null || echo 0)\n\
+                 ( {} ) >/dev/null 2>&1 &\n\
+                 sleep 2\n\
+                 _mucha_n=0\n\
+                 while [ \"$_mucha_n\" -lt 40 ]; do\n  \
+                   if [ -f \"$_mucha_log\" ] && tail -c +\"$((_mucha_off + 1))\" \"$_mucha_log\" 2>/dev/null | grep -q 'Service started'; then\n    \
+                     sleep 1\n    \
+                     break\n  \
+                   fi\n  \
+                   _mucha_n=$((_mucha_n + 1))\n  \
+                   sleep 0.25\n\
+                 done\n",
+                sh_command(h)
+            ));
+        } else {
+            s.push_str(&format!(
+                "( {} ) >/dev/null 2>&1 &\nsleep 2\n",
+                sh_command(h)
+            ));
+        }
     }
     s.push_str(&format!(
         "{}\n",
@@ -805,10 +884,22 @@ fn run_direct(
     let tag = Tag::new(TAG, p.runtime.to_string_lossy());
     let mut helpers = Vec::new();
     for h in &p.plan.helpers {
+        let amauth_prior = launch::is_amauth_helper(h).then(|| {
+            let path = muchacd_log_path(&p.runtime);
+            let len = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+            (path, len)
+        });
         let mut c = direct_command(h, file)?;
         helpers
             .push(Group::spawn(&mut c, &tag).with_context(|| format!("starting {}", h.program))?);
         std::thread::sleep(HELPER_PAUSE);
+        if let Some((mucha_log, prior_len)) = amauth_prior {
+            if wait_for_muchacd_ready(&mucha_log, prior_len, AMAUTH_READY_TIMEOUT, AMAUTH_SETTLE) {
+                say(log, "# muchacd ready");
+            } else if mucha_log.parent().is_some_and(Path::is_dir) {
+                say(log, "# muchacd readiness wait timed out; starting game");
+            }
+        }
     }
     let mut c = direct_command(&p.plan.game, file)?;
     c.stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -848,7 +939,6 @@ fn end_helpers(helpers: Vec<Group>, rt: &Path, log: &Log) {
     }
 }
 
-#[cfg(windows)]
 fn say(log: &Log, line: &str) {
     if let Ok(mut f) = log.lock() {
         let _ = writeln!(f, "{line}");
@@ -1236,6 +1326,69 @@ mod tests {
             s.contains("cd '/rt' && exec env 'wine' 'Z:\\a b\\g.exe'"),
             "{s}"
         );
+        assert!(
+            !s.contains("muchacd.log"),
+            "plain helpers only sleep 2: {s}"
+        );
+
+        let auth_plan = Plan {
+            helpers: vec![
+                plan.helpers[0].clone(),
+                launch::Command {
+                    program: "wine".into(),
+                    args: vec![
+                        "OpenParrotLoader64.exe".into(),
+                        "OpenParrot64".into(),
+                        r"Z:\rt\AMCUS\AMAuthd.exe".into(),
+                    ],
+                    env: vec![],
+                    cwd: "/rt".into(),
+                },
+            ],
+            ..plan
+        };
+        let auth_script = script_text(&auth_plan);
+        assert!(
+            auth_script.contains("_mucha_log='/rt/AMCUS/muchacd.log'")
+                && auth_script.contains("Service started"),
+            "{auth_script}"
+        );
+    }
+
+    #[test]
+    fn muchacd_wait_ignores_stale_lines_and_returns_once_new_service_started_appends() {
+        let t = tempfile::tempdir().unwrap();
+        let log_path = muchacd_log_path(t.path());
+        fs::create_dir_all(log_path.parent().unwrap()).unwrap();
+        let stale = b"MUCHA Daemon ident: old\nSVM: Service started\n";
+        fs::write(&log_path, stale).unwrap();
+        let prior_len = stale.len() as u64;
+
+        // Without new bytes appended past prior_len, stale "Service started" does not satisfy wait
+        assert!(!wait_for_muchacd_ready(
+            &log_path,
+            prior_len,
+            Duration::from_millis(80),
+            Duration::ZERO
+        ));
+
+        let writer_path = log_path.clone();
+        let handle = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(60));
+            let mut f = fs::OpenOptions::new()
+                .append(true)
+                .open(&writer_path)
+                .unwrap();
+            f.write_all(b"Started pid 9001\nSVM: Service started\n")
+                .unwrap();
+        });
+        assert!(wait_for_muchacd_ready(
+            &log_path,
+            prior_len,
+            Duration::from_secs(2),
+            Duration::from_millis(20)
+        ));
+        handle.join().unwrap();
     }
 
     #[test]

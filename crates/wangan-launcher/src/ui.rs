@@ -193,6 +193,7 @@ impl Wangan {
     fn bindings_changed(&self, done: Result<String, String>) -> Note {
         if let Some(i) = &self.input {
             i.set_pad_map(self.bindings.map().clone());
+            crate::input::apply_key_overrides(&self.paths, &self.bindings, i);
         }
         match done {
             Ok(said) => Note::ok(said),

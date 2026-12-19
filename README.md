@@ -73,11 +73,11 @@ player runs into, especially on Linux, and what the launcher does about it
   GStreamer's libav plugin for the intro movies (Arch: `gst-libav`;
   Debian/Ubuntu: `gstreamer1.0-libav`). bubblewrap, when installed, keeps
   your game folders read-only while a game runs. Wine, DXVK, the loaders,
-  pcsx2x6, SDL2 and NVIDIA's Cg compiler `cgc` come with the package (`cgc`
+  pcsx2x6, SDL3 and NVIDIA's Cg compiler `cgc` come with the package (`cgc`
   rebuilds MT3/3DX+'s NVIDIA-only effect shaders in the runtime so they
   work on AMD and Intel graphics; you don't need `nvidia-cg-toolkit`).
 - **Windows**: Windows 10 or 11.
-- A pad or a wheel. The keyboard works for menus.
+- A pad, a wheel or the keyboard.
 
 The community loaders answer the cabinets' HASP dongle and card reader;
 the launcher itself doesn't remove or patch any protection, and can't help
@@ -128,6 +128,9 @@ ES3B games and Wangan R: the render size).
 
 ## Gamepad
 
+Pads and wheels are read through SDL 3.4.22 (including the Nintendo Switch 2
+Pro Controller over USB).
+
 | Pad | Cabinet |
 |---|---|
 | Left stick | Steering |
@@ -138,6 +141,33 @@ ES3B games and Wangan R: the render size).
 | Back | Insert card |
 | Start | Insert coin (6RR plays on credits) |
 | A | Test menu enter |
+
+### Keyboard
+
+Maximum Tune 3, 3DX+, 5, 5DX+, 6, 6R and 6RR also support keyboard driving
+while the game window has focus, with smooth digital-to-analog steering ramp,
+fast counter-steering and auto-centring:
+
+| Key | Cabinet |
+|---|---|
+| `Left` / `Right` or `A` / `D` | Steering |
+| `Up` or `W` | Gas |
+| `Down` or `S` | Brake |
+| `E` / `Q` (or `X` / `Z`) | Shift up / down |
+| `Numpad 1` to `Numpad 6` | 6-speed gears |
+| `V` | View change |
+| `Space` | Intrude |
+| `F7` (or `Tab`) | Insert card |
+| `5` (or `Backspace`) | Insert coin (6RR plays on credits) |
+| `Enter` (or `1`) | Test menu enter |
+| `I` / `K` | Test menu up / down |
+| `F1` / `F2` | Operator test / Service |
+
+You can override any keyboard binding in `controls.cfg` alongside `pad_*`
+lines (`key_steer_left`, `key_steer_right`, `key_accel`, `key_brake`,
+`key_dpad_up`, `key_dpad_down`, `key_dpad_left`, `key_dpad_right`, and
+`key_<button>`, for example `key_accel = rshift` or `key_view = c`; `none`
+unbinds an action).
 
 Wangan Midnight R runs in pcsx2x6, which reads the pad itself: left stick,
 RT/LT, RB/LB and Y as above, Back inserts a coin, Start is Start, Escape
@@ -161,9 +191,9 @@ logs:
 | Games | What is saved in `saves/<game>/` | Card progress status |
 |---|---|---|
 | **MT3, MT3DX+** | `card.bin` (magnetic card) | Works offline: create a card in-game, then press **Back** to insert it on later runs. |
-| **MT5, MT5DX+** | `card.ini`, `openprogress.sav`, `mileage.sav`, `stars.bin`, `card_*.bin`, `F*/G*.lua.gz`, `TP/` | Works offline via OpenParrot's local save files. |
+| **MT5, MT5DX+** | `card.ini`, `openprogress.sav`, `mileage.sav`, `mileage.dat`, `stars.bin`, `card_*.bin`, `F*/G*.lua.gz`, `TP/`, `OpenParrot_Cars/` | Works offline via OpenParrot's local save files. |
 | **Wangan Midnight R** | `memcards/NM00005.ps2`, `bios/*.nvm` | Cabinet records and NVRAM preserved across launches (BIOS ROM is not duplicated here). |
-| **MT6, MT6R, MT6RR** | `card.ini`, `F*/G*.lua.gz`, `TP/`, `TeknoParrot/` | Cabinet settings and a stable Banapass card ID (`card.ini`) are kept. Full Banapass garage saving needs a local Bayshore server (not bundled yet); 6R and 6RR play as a guest for now. |
+| **MT6, MT6R, MT6RR** | `card.ini`, `mileage.dat`, `F*/G*/J*.lua.gz`, `F*/G*/J*.bin.gz`, `FBK_*/GBK_*/JBK_*.bin`, `TP/`, `TeknoParrot/`, `OpenParrot_Cars/` | Cabinet settings, backup records and a stable Banapass card ID (`card.ini`) are kept. Full Banapass garage saving needs a local Bayshore server (not bundled yet); 6R and 6RR play as a guest for now. |
 
 ## Options
 

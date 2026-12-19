@@ -6,6 +6,65 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Added
+
+- Focus-gated keyboard driving across Maximum Tune 3, 3DX+, 5, 5DX+, 6, 6R and
+  6RR, with smooth digital-to-analog steering ramp, fast counter-steering,
+  auto-centring, conflict-free `Arrows` + `WASD` arcade defaults (`Left`/`Right`
+  or `A`/`D` steer, `Up`/`W` gas, `Down`/`S` brake, `E`/`Q` shift, `Numpad 1`
+  to `Numpad 6` 6-speed gears, `V` view, `Space` intrude, `F7`/`Tab` card, `5`
+  coin, `Enter` test menu enter, `I`/`K` test menu up/down, `F1`/`F2`
+  test/service), and optional `key_*` overrides in `controls.cfg`
+  ([rea-teknoparrot-initial-d-series#34](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/34)).
+
+### Changed
+
+- Updated `rea-launcher-sdk` to `v0.17.0`, moving controller and wheel input
+  from dynamically linked SDL2 to statically linked SDL 3.4.22 (`sdl3-sys`)
+  with dynamic `libusb-1.0` loading (`libusb-1.0.dll` 1.0.30 bundled on
+  Windows, system `libusb-1.0.so.0` on Linux) so USB HID gamepads including the
+  Nintendo Switch 2 Pro Controller (`057e:2069`) initialize over USB out of the
+  box
+  ([rea-teknoparrot-initial-d-series#32](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/32)).
+
+### Fixed
+
+- Windows ES3B startup, ALL.NET/Mucha authentication, save mirroring, and
+  Maximum Tune 5DX+ early crash fixes
+  ([#3](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/3)):
+  - Maximum Tune 6 and 6RR now wait for `AMAuthd.exe`'s Mucha service to write
+    `"Service started"` to `AMCUS/muchacd.log` (accounting for
+    `OpenParrotLoader64.exe`'s 2-second hook injection delay) before spawning
+    the game process, preventing the game from querying `iauthdll.dll` before
+    the COM server is ready.
+  - Maximum Tune 6RR (`patches/openparrot-wmmt/0005-amauthd-writable-config-and-host-fallbacks.patch`):
+    preserved existing dump `AMCUS/WritableConfig.ini` files that carry a
+    non-empty `serialID=`, wrote valid fallback `netID=1234` and cabinet serial
+    defaults when missing or blank, added `teknoparrot.ini` router host and
+    `127.0.0.1` fallbacks in `getaddrinfoHookAMAuth`, and seeded
+    `NetworkAdapterIP`, `ServerHost` and `[Authentication] NetID=1234` in
+    `WMMT6RR.ini`.
+  - Maximum Tune 6, 6R and 6RR: substituted the host's active local IPv4
+    address (via a non-transmitting UDP routing lookup) into `RouterIP`,
+    `NetworkIp` and `NetworkAdapterIP` at session preparation instead of
+    leaving `127.0.0.1` on the cabinet's LAN adapter settings.
+  - Maximum Tune 5 and 5DX+ (`patches/openparrot/0005-wmmt5-null-safe-saves-and-static-ip-strings.patch`)
+    and 6RR: replaced blind pointer chains in the `openprogress.sav`,
+    `mileage.sav`, `stars.bin`, `card_*.bin` and `setFullTune` hooks with
+    null-safe helpers, guarded `fopen` results before `fwrite` and `fclose`,
+    backed `ipaddrdxplus` and `ipaddr` with static `std::string` storage so
+    long adapter IPs cannot dangle on the stack after `Init()` returns, and
+    bypassed the `MFStartup` failure `DebugBreak` (`int3`) in 5DX+.
+  - Save mirroring (`saves/<game>/`): added `OpenParrot_Cars/`, `mileage.dat`,
+    and Maximum Tune 6RR's root-level `./F*`, `./G*` and `./J*` backup files
+    (`*.lua.gz`, `*.bin.gz`, `FBK_*`/`GBK_*`/`JBK_*.bin` and `*.dat`) to the
+    runtime copy and `saves/` mirror rules so root-level writes never hit
+    read-only dump symlinks.
+- Direct-drive wheel force feedback shaping in `rea-launcher-sdk v0.17.0` now
+  applies 250 Hz software steering-velocity damping, a 3% centre ramp, and a
+  50% minimum damper floor
+  ([rea-teknoparrot-sega-series#6](https://github.com/akitaonrails/rea-teknoparrot-sega-series/issues/6)).
+
 ## 0.9.0 - 2026-12-19
 
 ### Added

@@ -4,9 +4,9 @@
 [advisories]
 
 [licenses]
-# rea-launcher-native's `sdl` feature brings the sdl2 and sdl2-sys crates
-# (MIT). They link the SDL2 C library (zlib licence), which is not a crate:
-# a launcher that ships SDL2.dll or libSDL2 lists it in THIRD_PARTY.md.
+# rea-launcher-native's `sdl` feature statically links SDL 3.4.22 via
+# sdl3-sys / sdl3-src (Zlib). Windows packages also ship libusb-1.0.dll
+# (LGPL-2.1-or-later, dynamically loaded by SDL3) and list both in THIRD_PARTY.md.
 allow = [
     "Apache-2.0",
     "GPL-3.0",

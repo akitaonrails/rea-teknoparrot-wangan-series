@@ -1196,7 +1196,8 @@ PauseKey=0x13
 [General]
 TerminalMode=0
 WhiteScreenFix=0
-NetworkAdapterIP=
+NetworkAdapterIP=127.0.0.1
+ServerHost=127.0.0.1
 Input API=DirectInput
 Terminal Mode=0
 Terminal Emu=1
@@ -1230,6 +1231,8 @@ Override Network Adapter=0
 NetworkIp=192.168.1.1
 [Resolution]
 RES=1360x768
+[Authentication]
+NetID=1234
 == mt6rr / linux, wine from PATH / custom
 size 1360x768
 gamescope -w 1360 -h 768 -W 2560 -H 1440 -r 60 -F nis --sharpness 7

@@ -81,7 +81,7 @@ impl Policy for Es3b {
         match (rel, it.dir) {
             _ if top && skip => Place::Skip,
             // save folders OpenParrot redirects the game to: start empty
-            ("TP" | "TeknoParrot", true) => Place::Empty,
+            ("TP" | "TeknoParrot" | "OpenParrot_Cars", true) => Place::Empty,
             ("AMCUS" | "html", true) => Place::CopyOnce,
             ("data_jp", true) => Place::Open,
             // OpenParrot's WMMT6 module writes certificates here

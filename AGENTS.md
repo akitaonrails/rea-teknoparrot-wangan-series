@@ -50,7 +50,8 @@ sdk/docs/playbooks/. Read `docs/RESEARCH.md` here first too.
 ## Checks
 
 `cargo fmt --all --check`, `cargo test --workspace`, clippy for the host and
-`x86_64-pc-windows-gnu` (SDL2 from `scripts/build-launcher.sh sdl2`),
+`x86_64-pc-windows-gnu` (static SDL3; `scripts/build-launcher.sh libusb` builds
+`dist/sdl3/libusb-1.0.dll` for packaging),
 `sdk/scripts/wine-test --target x86_64-pc-windows-gnu --locked --workspace`,
 `sdk/scripts/launcher-check .`. Command-line tests run the launcher with
 `--linux` and no `DISPLAY`/`WAYLAND_DISPLAY`, so a refused command never

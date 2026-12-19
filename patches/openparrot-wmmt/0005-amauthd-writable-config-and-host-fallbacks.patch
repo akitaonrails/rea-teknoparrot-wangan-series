@@ -1,0 +1,132 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: REA <rea@localhost>
+Date: Sat, 19 Dec 2026 16:20:54 -0300
+Subject: [PATCH] AMAuthd and WMMT6RR: preserve WritableConfig, add host
+ fallbacks and static IP storage
+
+OpenParrot_WMMT's PrepareAMAuth overwrote AMCUS/WritableConfig.ini on every launch with empty netID (when Authentication.NetID is unset) and empty serialID, and getaddrinfoHookAMAuth passed empty strings to getaddrinfo whenever General.NetworkAdapterIP or General.ServerHost were unset in WMMT6RR.ini. Preserve any existing WritableConfig.ini with a non-empty serialID, seed defaults (netID=1234 and the cabinet's HASP serial 285013502239 / 285011502239) when missing or previously wiped, and fall back tenporouter.loc, bbrouter.loc and naominet.jp to RouterIP/NetworkIp/127.0.0.1.
+
+Also back WMMT6RR's ipaddr with static std::string storage defaulted to 0.0.0.0 so it never points into a destroyed SSO stack buffer.
+---
+ .../src/Functions/Games/ES3X/AMAuthd.cpp      | 63 ++++++++++++++-----
+ .../src/Functions/Games/ES3X/WMMT6RR.cpp      |  9 +--
+ 2 files changed, 54 insertions(+), 18 deletions(-)
+
+diff --git a/OpenParrot/src/Functions/Games/ES3X/AMAuthd.cpp b/OpenParrot/src/Functions/Games/ES3X/AMAuthd.cpp
+index bca2828..9d1477f 100644
+--- a/OpenParrot/src/Functions/Games/ES3X/AMAuthd.cpp
++++ b/OpenParrot/src/Functions/Games/ES3X/AMAuthd.cpp
+@@ -930,15 +930,32 @@ static void PrepareAMAuth() {
+ 		fclose(AMConfigWrite);
+ 	}
+ 
+-	char WritableConfigFinal[1024] = "";
+-	std::string NETID = config["Authentication"]["NetID"];
+-	strcat(WritableConfigFinal, "[RuntimeConfig]\nmode=\nnetID=");
+-	strcat(WritableConfigFinal, NETID.c_str());
+-	strcat(WritableConfigFinal, "\nserialID=");
+-
+-	FILE* WritableConfigWrite = fopen("WritableConfig.ini", "w");
+-	fwrite(WritableConfigFinal, 1, strlen(WritableConfigFinal), WritableConfigWrite);
+-	fclose(WritableConfigWrite);
++	bool keepExistingWritable = false;
++	if (FILE* existing = fopen("WritableConfig.ini", "rb")) {
++		char existingBuf[512] = "";
++		size_t n = fread(existingBuf, 1, sizeof(existingBuf) - 1, existing);
++		existingBuf[n] = '\0';
++		fclose(existing);
++		const char* serialPos = strstr(existingBuf, "serialID=");
++		if (serialPos && serialPos[9] != '\0' && serialPos[9] != '\r' && serialPos[9] != '\n') {
++			keepExistingWritable = true;
++		}
++	}
++	if (!keepExistingWritable) {
++		std::string netId = config["Authentication"]["NetID"];
++		if (netId.empty()) {
++			netId = "1234";
++		}
++		std::string serialId = config["Authentication"]["SerialID"];
++		if (serialId.empty()) {
++			serialId = ToBool(config["General"]["TerminalMode"]) ? "285011502239" : "285013502239";
++		}
++		std::string writableText = "[RuntimeConfig]\r\nmode=\r\nnetID=" + netId + "\r\nserialID=" + serialId;
++		if (FILE* WritableConfigWrite = fopen("WritableConfig.ini", "wb")) {
++			fwrite(writableText.data(), 1, writableText.size(), WritableConfigWrite);
++			fclose(WritableConfigWrite);
++		}
++	}
+ }
+ 
+ linb::ini myconfig;
+@@ -971,18 +988,36 @@ static u_short htonsHook(u_short hostshort) {
+ 
+ int(WSAAPI* g_origgetaddrinfoo)(PCSTR pNodeName, PCSTR pServiceName, const ADDRINFOA* pHints, PADDRINFOA* ppResult);
+ 
++static std::string resolveAmAuthRouterHost() {
++	for (const auto& candidate : {
++		config["General"]["NetworkAdapterIP"],
++		config["Network"]["RouterIP"],
++		config["Network"]["NetworkIp"]
++	}) {
++		if (!candidate.empty()) {
++			return candidate;
++		}
++	}
++	return "127.0.0.1";
++}
++
+ int WSAAPI getaddrinfoHookAMAuth(PCSTR pNodeName, PCSTR pServiceName, const ADDRINFOA* pHints, PADDRINFOA* ppResult) {
+ #if _DEBUG
+ 	info("getaddrinfo: %s, %s", pNodeName, pServiceName);
+ #endif
+-	if (strcmp(pNodeName, "tenporouter.loc") == 0) {
+-		return g_origgetaddrinfoo(config["General"]["NetworkAdapterIP"].c_str(), pServiceName, pHints, ppResult);
++	if (!pNodeName) {
++		return g_origgetaddrinfoo(pNodeName, pServiceName, pHints, ppResult);
+ 	}
+-	else if (strcmp(pNodeName, "bbrouter.loc") == 0) {
+-		return g_origgetaddrinfoo(config["General"]["NetworkAdapterIP"].c_str(), pServiceName, pHints, ppResult);
++	if (strcmp(pNodeName, "tenporouter.loc") == 0 || strcmp(pNodeName, "bbrouter.loc") == 0) {
++		std::string router = resolveAmAuthRouterHost();
++		return g_origgetaddrinfoo(router.c_str(), pServiceName, pHints, ppResult);
+ 	}
+ 	else if (strcmp(pNodeName, "naominet.jp") == 0) {
+-		return g_origgetaddrinfoo(config["General"]["ServerHost"].c_str(), pServiceName, pHints, ppResult);
++		std::string host = config["General"]["ServerHost"];
++		if (host.empty()) {
++			host = "127.0.0.1";
++		}
++		return g_origgetaddrinfoo(host.c_str(), pServiceName, pHints, ppResult);
+ 	}
+ 	else {
+ 		return g_origgetaddrinfoo(pNodeName, pServiceName, pHints, ppResult);
+diff --git a/OpenParrot/src/Functions/Games/ES3X/WMMT6RR.cpp b/OpenParrot/src/Functions/Games/ES3X/WMMT6RR.cpp
+index 0f4c41b..8ab8962 100644
+--- a/OpenParrot/src/Functions/Games/ES3X/WMMT6RR.cpp
++++ b/OpenParrot/src/Functions/Games/ES3X/WMMT6RR.cpp
+@@ -17,7 +17,8 @@
+ extern LPCSTR hookPort;
+ static uintptr_t imageBase;
+ static unsigned char hasp_buffer[0xD40];
+-static const char* ipaddr;
++static const char* ipaddr = "0.0.0.0";
++static std::string ipaddrStorage;
+ 
+ // Hasp Dongle Response
+ #define HASP_STATUS_OK 0
+@@ -684,9 +685,9 @@ static InitFunction Wmmt6RRFunc([]() {
+ 	hookPort = "COM3";
+ 	imageBase = (uintptr_t)GetModuleHandleA(0);
+ 
+-	std::string networkip = config["General"]["NetworkAdapterIP"];
+-	if (!networkip.empty()) {
+-		ipaddr = networkip.c_str();
++	ipaddrStorage = config["General"]["NetworkAdapterIP"];
++	if (!ipaddrStorage.empty()) {
++		ipaddr = ipaddrStorage.c_str();
+ 	}
+ 
+ 	// Resolution patch
+-- 
+2.56.1
+

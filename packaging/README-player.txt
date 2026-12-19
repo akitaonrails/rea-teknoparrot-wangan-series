@@ -45,7 +45,11 @@ the launcher to link their folders (Settings > System > For developers).
 
 CONTROLS
 --------
-Pads and wheels are read with SDL. Pad layout:
+Pads and wheels are read with SDL 3.4.22 (including the Nintendo Switch 2
+Pro Controller over USB). Keyboard driving also works while the game window
+has focus (Left/Right or A/D steer, Up/W gas, Down/S brake, E/Q shift,
+Numpad 1-6 gears, V view, Space intrude, F7/Tab card, 5 coin, Enter test
+menu enter). Pad layout:
 
   Left stick   steering          RT / LT   gas / brake
   RB / LB      shift up / down   Y         view change
@@ -76,7 +80,7 @@ Settings, logs and each game's private folder (your saves):
   Linux    ~/.local/share/rea-wangan/
   Windows  %LOCALAPPDATA%\rea-wangan\
 Your game folders are only read, never changed. Back up
-rea-wangan/runtimes/ before deleting anything: card data and records
+rea-wangan/saves/ before deleting anything: card data and records
 live there.
 
 

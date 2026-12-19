@@ -1,0 +1,584 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: REA <rea@localhost>
+Date: Sat, 19 Dec 2026 16:20:54 -0300
+Subject: [PATCH] WMMT5 and 5DX+: guard null save pointers and keep multicast
+ IP storage alive
+
+WMMT5DXPlus and WMMT5 store NetworkAdapterIP in a local std::string inside their InitFunction lambda and assign its c_str() to ipaddrdxplus/ipaddr before returning while SpamMulticast reads that pointer on a background thread. Short IPv4 strings live in MSVC's SSO stack buffer, leaving ipaddrdxplus/ipaddr dangling (or NULL when blank). Back both pointers with static std::string storage defaulted to 0.0.0.0.
+
+In addition, the detached loadGameData thread and save/full-tune hooks dereference the player save base (+0x1F7D578 in 5DX+, +0x1948F10 in MT5) and its car/story/star sub-pointers without checking for NULL, and setFullTune dereferenced the car struct base a second time as a pointer. When attract mode triggers loadGame with no active player save block (~38 s after boot), the detached thread faults with 0xC0000005. Guard every pointer in the chain, check fopen results before fwrite, close file handles on size mismatches, and apply the shared MFStartup DebugBreak bypass pattern when matched.
+---
+ OpenParrot/src/Functions/Games/ES3X/WMMT5.cpp | 106 ++++++-----
+ .../src/Functions/Games/ES3X/WMMT5DXPlus.cpp  | 166 ++++++++++++------
+ 2 files changed, 177 insertions(+), 95 deletions(-)
+
+diff --git a/OpenParrot/src/Functions/Games/ES3X/WMMT5.cpp b/OpenParrot/src/Functions/Games/ES3X/WMMT5.cpp
+index fa341aa..c1dbd38 100644
+--- a/OpenParrot/src/Functions/Games/ES3X/WMMT5.cpp
++++ b/OpenParrot/src/Functions/Games/ES3X/WMMT5.cpp
+@@ -21,7 +21,8 @@ static unsigned char hasp_buffer[0xD40];
+ static bool isFreePlay;
+ static bool isEventMode2P;
+ static bool isEventMode4P;
+-const char *ipaddr;
++const char *ipaddr = "0.0.0.0";
++static std::string ipaddrStorage;
+ 
+ // Data for IC card, Force Feedback etc OFF.
+ unsigned char settingData[408] = {
+@@ -512,12 +513,33 @@ unsigned char saveData[0x2000];
+ // updates the power and handling values to be fully
+ // tuned (16 for each). If they are already fully tuned,
+ // does not change any values.
++static uintptr_t mt5SaveBase()
++{
++	if (!imageBase)
++		return 0;
++	return *(uintptr_t*)(imageBase + 0x1948F10);
++}
++
++static uintptr_t mt5CarBase()
++{
++	uintptr_t base = mt5SaveBase();
++	return base ? *(uintptr_t*)(base + 0x180 + 0xa8 + 0x18) : 0;
++}
++
++static uintptr_t mt5StoryBase()
++{
++	uintptr_t base = mt5SaveBase();
++	return base ? *(uintptr_t*)(base + 0x108) : 0;
++}
++
+ static int setFullTune()
+ {
+ 	// Car save hex address
+-	auto carSaveBase = (uintptr_t*)((*(uintptr_t*)(imageBase + 0x1948F10)) + 0x180 + 0xa8 + 0x18);
+-	auto powerAddress = (uintptr_t*)(*(uintptr_t*)(carSaveBase)+0x98);
+-	auto handleAddress = (uintptr_t*)(*(uintptr_t*)(carSaveBase)+0x9C);
++	uintptr_t carSaveLocation = mt5CarBase();
++	if (!carSaveLocation)
++		return 0;
++	auto powerAddress = (uintptr_t*)(carSaveLocation + 0x98);
++	auto handleAddress = (uintptr_t*)(carSaveLocation + 0x9C);
+ 
+ 	// Dereference the power value from the memory address
+ 	auto powerValue = injector::ReadMemory<uint8_t>(powerAddress, true);
+@@ -668,7 +690,12 @@ static int loadCarFile(char* filename)
+ 			fread(carData, fsize, 1, file);
+ 
+ 			// Dereference the memory location for the car save data
+-			uintptr_t carSaveLocation = *(uintptr_t*)((*(uintptr_t*)(imageBase + 0x1948F10)) + 0x180 + 0xa8 + 0x18);
++			uintptr_t carSaveLocation = mt5CarBase();
++			if (!carSaveLocation)
++			{
++				fclose(file);
++				return 0;
++			}
+ 
+ 			memcpy((void*)(carSaveLocation + 0x08), carData + 0x08, 8); // ??
+ 			memcpy((void*)(carSaveLocation + 0x10), carData + 0x10, 8); // ??
+@@ -751,7 +778,10 @@ static int loadCarData(char* filepath)
+ 	memset(carFileName, 0, 0xFF);
+ 
+ 	// Get the path to the specific car file
+-	sprintf(carFileName, "%s\\%08X.car", carPath, *(DWORD*)(*(uintptr_t*)(*(uintptr_t*)(imageBase + 0x1948F10) + 0x180 + 0xa8 + 0x18) + 0x2C));
++	uintptr_t carSaveLocation = mt5CarBase();
++	if (!carSaveLocation)
++		return 0;
++	sprintf(carFileName, "%s\\%08X.car", carPath, *(DWORD*)(carSaveLocation + 0x2C));
+ 
+ 	// If the specific car file exists
+ 	if (FileExists(carFileName))
+@@ -781,10 +811,9 @@ static int saveCarData(char* filepath)
+ 	memset(carFileName, 0, 0xFF);
+ 
+ 	// Get the hex address for the start of the save data block
+-	uintptr_t saveDataBase = *(uintptr_t*)(imageBase + 0x1948F10);
+-
+-	// Address where car save data starts
+-	uintptr_t carSaveBase = *(uintptr_t*)(saveDataBase + 0x108);
++	uintptr_t carSaveLocation = mt5CarBase();
++	if (!carSaveLocation)
++		return 0;
+ 
+ 	// Miles path string
+ 	char carPath[0xFF];
+@@ -804,7 +833,7 @@ static int saveCarData(char* filepath)
+ 	std::filesystem::create_directories(carPath);
+ 
+ 	// Copy the 0xE0 bytes from memory to the car data array
+-	memcpy(carData, (void*)*(uintptr_t*)(saveDataBase + 0x180 + 0xa8 + 0x18), 0xE0);
++	memcpy(carData, (void*)carSaveLocation, 0xE0);
+ 
+ 	// If custom car is set
+ 	if (customCar)
+@@ -815,11 +844,13 @@ static int saveCarData(char* filepath)
+ 	else // Custom car is not set
+ 	{
+ 		// Save the file to the specific car filename
+-		sprintf(carPath, "%s\\%08X.car", carPath, *(DWORD*)(*(uintptr_t*)(*(uintptr_t*)(imageBase + 0x1948F10) + 0x180 + 0xa8 + 0x18) + 0x2C));
++		sprintf(carPath, "%s\\%08X.car", carPath, *(DWORD*)(carSaveLocation + 0x2C));
+ 	}
+ 
+ 	// Open the file at the given car path
+ 	FILE* carFile = fopen(carPath, "wb");
++	if (!carFile)
++		return 0;
+ 
+ 	// Write the data from the array to the file
+ 	fwrite(carData, 1, 0xE0, carFile);
+@@ -845,15 +876,14 @@ static int saveStoryData(char* filepath)
+ 
+ 	// Save story data
+ 	
+-	// Address where player save data starts
+-	uintptr_t saveDataBase = *(uintptr_t*)(imageBase + 0x1948F10);
++	// Address where the story save data starts
++	uintptr_t storySaveBase = mt5StoryBase();
++	if (!storySaveBase)
++		return 0;
+ 
+ 	// Zero out save data binary
+ 	memset(saveData, 0, 0x2000);
+ 
+-	// Address where the story save data starts
+-	uintptr_t storySaveBase = *(uintptr_t*)(saveDataBase + 0x108);
+-
+ 	// Copy to saveData from the story save data index
+ 	memcpy(saveData, (void*)storySaveBase, 0x340);
+ 
+@@ -888,7 +918,9 @@ static int loadStoryData(char* filepath)
+ 	strcat(storyPath, "\\openprogress.sav");
+ 
+ 	// Address where player save data starts
+-	uintptr_t saveDataBase = *(uintptr_t*)(imageBase + 0x1948F10);
++	uintptr_t saveDataBase = mt5SaveBase();
++	if (!saveDataBase)
++		return 0;
+ 
+ 	// Open the openprogress file with read privileges	
+ 	FILE* file = fopen(storyPath, "rb");
+@@ -913,6 +945,11 @@ static int loadStoryData(char* filepath)
+ 
+ 			// Story save data offset
+ 			uintptr_t saveStoryBase = *(uintptr_t*)(saveDataBase + 0x108);
++			if (!saveStoryBase)
++			{
++				fclose(file);
++				return 0;
++			}
+ 
+ 			// 0x00 - 70 23 - Should be able to use this to figure out what game a save is from
+ 
+@@ -973,14 +1010,6 @@ static int SaveGameData()
+ 	// Seperate miles / story per car
+ 	if (ToBool(config["Save"]["Save Per Car"]))
+ 	{
+-		// Need to get the hex code for the selected car
+-
+-		// Address where player save data starts
+-		uintptr_t saveDataBase = *(uintptr_t*)(imageBase + 0x1948F10);
+-
+-		// Address where the car save data starts
+-		uintptr_t carSaveBase = *(uintptr_t*)(saveDataBase + 0x108);
+-
+ 		// If custom car is set
+ 		if (customCar)
+ 		{
+@@ -989,8 +1018,11 @@ static int SaveGameData()
+ 		}
+ 		else // Custom car is not set
+ 		{
++			uintptr_t carSaveLocation = mt5CarBase();
++			if (!carSaveLocation)
++				return 0;
+ 			// Add the custom folder to the save path
+-			sprintf(savePath, "%s\\%08X", savePath, *(DWORD*)(*(uintptr_t*)(*(uintptr_t*)(imageBase + 0x1948F10) + 0x180 + 0xa8 + 0x18) + 0x2C));
++			sprintf(savePath, "%s\\%08X", savePath, *(DWORD*)(carSaveLocation + 0x2C));
+ 		}
+ 	}
+ 
+@@ -1038,14 +1070,6 @@ static int loadGameData()
+ 	// Seperate miles / story per car
+ 	if (ToBool(config["Save"]["Save Per Car"]))
+ 	{
+-		// Need to get the hex code for the selected car
+-
+-		// Address where player save data starts
+-		uintptr_t saveDataBase = *(uintptr_t*)(imageBase + 0x1948F10);
+-
+-		// Address where the car save data starts
+-		uintptr_t carSaveBase = *(uintptr_t*)(saveDataBase + 0x108);
+-
+ 		// If custom car is set
+ 		if (customCar)
+ 		{
+@@ -1054,8 +1078,11 @@ static int loadGameData()
+ 		}
+ 		else // Custom car is not set
+ 		{
++			uintptr_t carSaveLocation = mt5CarBase();
++			if (!carSaveLocation)
++				return 0;
+ 			// Add the custom folder to the save path
+-			sprintf(loadPath, "%s\\%08X", loadPath, *(DWORD*)(*(uintptr_t*)(*(uintptr_t*)(imageBase + 0x1948F10) + 0x180 + 0xa8 + 0x18) + 0x2C));
++			sprintf(loadPath, "%s\\%08X", loadPath, *(DWORD*)(carSaveLocation + 0x2C));
+ 		}
+ 	}
+ 
+@@ -1325,11 +1352,10 @@ static InitFunction Wmmt5Func([]()
+ 		isTerminal = true;
+ 	}
+ 	
+-	std::string networkip = config["General"]["NetworkAdapterIP"];
+-	if (!networkip.empty())
++	ipaddrStorage = config["General"]["NetworkAdapterIP"];
++	if (!ipaddrStorage.empty())
+ 	{
+-		//strcpy(ipaddr, networkip.c_str());
+-		ipaddr = networkip.c_str();
++		ipaddr = ipaddrStorage.c_str();
+ 	}
+ 
+ 	hookPort = "COM3";
+diff --git a/OpenParrot/src/Functions/Games/ES3X/WMMT5DXPlus.cpp b/OpenParrot/src/Functions/Games/ES3X/WMMT5DXPlus.cpp
+index 8f87f4c..b541528 100644
+--- a/OpenParrot/src/Functions/Games/ES3X/WMMT5DXPlus.cpp
++++ b/OpenParrot/src/Functions/Games/ES3X/WMMT5DXPlus.cpp
+@@ -19,7 +19,8 @@ static unsigned char hasp_buffer[0xD40];
+ static bool isFreePlay;
+ static bool isEventMode2P;
+ static bool isEventMode4P;
+-const char *ipaddrdxplus;
++const char *ipaddrdxplus = "0.0.0.0";
++static std::string ipaddrdxplusStorage;
+ 
+ // MUST DISABLE IC CARD, FFB MANUALLY N MT5DX+
+ 
+@@ -467,12 +468,39 @@ static bool WINAPI Hook_SetSystemTime(SYSTEMTIME* in)
+ // updates the power and handling values to be fully
+ // tuned (16 for each). If they are already fully tuned,
+ // does not change any values.
++static uintptr_t dxpSaveBase()
++{
++	if (!imageBasedxplus)
++		return 0;
++	return *(uintptr_t*)(imageBasedxplus + 0x1F7D578);
++}
++
++static uintptr_t dxpCarBase()
++{
++	uintptr_t base = dxpSaveBase();
++	return base ? *(uintptr_t*)(base + 0x268) : 0;
++}
++
++static uintptr_t dxpStoryBase()
++{
++	uintptr_t base = dxpSaveBase();
++	return base ? *(uintptr_t*)(base + 0x108) : 0;
++}
++
++static uintptr_t dxpStarBase()
++{
++	uintptr_t base = dxpSaveBase();
++	return base ? *(uintptr_t*)(base + 0x110) : 0;
++}
++
+ static int setFullTune()
+ {
+ 	// Get the memory addresses for the car base save, power and handling values
+-	auto carSaveBase = (uintptr_t*)(*(uintptr_t*)(imageBasedxplus + 0x01F7D578) + 0x268);
+-	auto powerAddress = (uintptr_t*)(*(uintptr_t*)(carSaveBase)+0xAC);
+-	auto handleAddress = (uintptr_t*)(*(uintptr_t*)(carSaveBase)+0xB8);
++	uintptr_t carSaveLocation = dxpCarBase();
++	if (!carSaveLocation)
++		return 0;
++	auto powerAddress = (uintptr_t*)(carSaveLocation + 0xAC);
++	auto handleAddress = (uintptr_t*)(carSaveLocation + 0xB8);
+ 
+ 	// Dereference the power value from the memory address
+ 	auto powerValue = injector::ReadMemory<uint8_t>(powerAddress, true);
+@@ -623,7 +651,12 @@ static int loadCarFile(char* filename)
+ 			fread(carDataDxp, fsize, 1, file);
+ 
+ 			// Dereference the memory location for the car save data
+-			uintptr_t carSaveLocation = *(uintptr_t*)((*(uintptr_t*)(imageBasedxplus + 0x1F7D578)) + 0x268);
++			uintptr_t carSaveLocation = dxpCarBase();
++			if (!carSaveLocation)
++			{
++				fclose(file);
++				return 0;
++			}
+ 
+ 			// memcpy((void*)(carSaveLocation + 0x00), carDataDxp + 0x00, 8); // ??
+ 			// memcpy((void*)(carSaveLocation + 0x08), carDataDxp + 0x08, 8); // ??
+@@ -711,7 +744,12 @@ static int loadCarData(char * filepath)
+ 	memset(carFileNameDxp, 0, 0xFF);
+ 
+ 	// Get the path to the specific car file
+-	sprintf(carFileNameDxp, "%s\\%08X.car", carpath, *(DWORD*)(*(uintptr_t*)(*(uintptr_t*)(imageBasedxplus + 0x1F7D578) + 0x268) + 0x34));
++	uintptr_t carSaveLocation = dxpCarBase();
++	if (!carSaveLocation)
++	{
++		return 0;
++	}
++	sprintf(carFileNameDxp, "%s\\%08X.car", carpath, *(DWORD*)(carSaveLocation + 0x34));
+ 	
+ 	// If the specific car file exists
+ 	if (FileExists(carFileNameDxp))
+@@ -740,11 +778,10 @@ static int saveCarData(char* filepath)
+ 	memset(carDataDxp, 0, 0xFF);
+ 	memset(carFileNameDxp, 0, 0xFF);
+ 
+-	// Address where player save data starts
+-	uintptr_t saveDataBase = *(uintptr_t*)(imageBasedxplus + 0x1F7D578);
+-
+ 	// Address where car save data starts
+-	uintptr_t carSaveBase = *(uintptr_t*)(saveDataBase + 0x268);
++	uintptr_t carSaveBase = dxpCarBase();
++	if (!carSaveBase)
++		return 0;
+ 
+ 	// Miles path string
+ 	char carpath[0xFF];
+@@ -775,11 +812,13 @@ static int saveCarData(char* filepath)
+ 	else // Custom car is not set
+ 	{
+ 		// Save the file to the specific car filename
+-		sprintf(carpath, "%s\\%08X.car", carpath, *(DWORD*)(*(uintptr_t*)(*(uintptr_t*)(imageBasedxplus + 0x1F7D578) + 0x268) + 0x34));
++		sprintf(carpath, "%s\\%08X.car", carpath, *(DWORD*)(carSaveBase + 0x34));
+ 	}
+ 
+ 	// Open the file at the given car path
+ 	FILE* carFile = fopen(carpath, "wb");
++	if (!carFile)
++		return 0;
+ 
+ 	// Write the data from the array to the file
+ 	fwrite(carDataDxp, 1, 0xFF, carFile);
+@@ -851,7 +890,9 @@ static int loadStoryData(char* filepath)
+ 	strcat(storyPath, "\\openprogress.sav");
+ 
+ 	// Address where player save data starts
+-	uintptr_t saveDataBase = *(uintptr_t*)(imageBasedxplus + 0x1F7D578);
++	uintptr_t saveDataBase = dxpSaveBase();
++	if (!saveDataBase)
++		return 0;
+ 
+ 	// Open the openprogress file with read privileges	
+ 	FILE* file = fopen(storyPath, "rb");
+@@ -876,6 +917,11 @@ static int loadStoryData(char* filepath)
+ 
+ 			// Story save data offset
+ 			uintptr_t saveStoryBase = *(uintptr_t*)(saveDataBase + 0x108);
++			if (!saveStoryBase)
++			{
++				fclose(file);
++				return 0;
++			}
+ 
+ 			// 0x00 - 08 4C - Should be able to use this to figure out what game a save is from
+ 
+@@ -1129,15 +1175,14 @@ static int saveStoryData(char* filepath)
+ 
+ 	// Save story data
+ 
+-	// Address where player save data starts
+-	uintptr_t saveDataBase = *(uintptr_t*)(imageBasedxplus + 0x1F7D578);
++	// Address where the player story data starts
++	uintptr_t storySaveBase = dxpStoryBase();
++	if (!storySaveBase)
++		return 0;
+ 
+ 	// Zero out save data binary
+ 	memset(saveDatadxp, 0, 0x2000);
+ 
+-	// Address where the player story data starts
+-	uintptr_t storySaveBase = *(uintptr_t*)(saveDataBase + 0x108);
+-
+ 	// Copy to saveDatadxp from the story save data index
+ 	memcpy(saveDatadxp, (void*)storySaveBase, 0x340);
+ 
+@@ -1183,13 +1228,14 @@ static int loadMileData(char* filepath)
+ 			fread(mileDatadxp, mileSize, 1, miles);
+ 
+ 			// Get the pointer to the memory location storing the miles
+-			uintptr_t mileMemory = *(uintptr_t*)(imageBasedxplus + 0x1F7D578);
+-
+-			// Copy the mile data from the file into the memory location
+-			memcpy((void*)(mileMemory + 0x280), mileDatadxp + 0x00, 0x04);
+-
+-			fclose(miles);
++			uintptr_t mileMemory = dxpSaveBase();
++			if (mileMemory)
++			{
++				// Copy the mile data from the file into the memory location
++				memcpy((void*)(mileMemory + 0x280), mileDatadxp + 0x00, 0x04);
++			}
+ 		}
++		fclose(miles);
+ 	}
+ 
+ 	// Success
+@@ -1199,7 +1245,10 @@ static int loadMileData(char* filepath)
+ static int saveMileData(char* filepath)
+ {
+ 	// Get the pointer to the memory location storing the miles
+-	auto mileageLocation = (uintptr_t*)(*(uintptr_t*)(imageBasedxplus + 0x1F7D578) + 0x280);
++	uintptr_t mileBase = dxpSaveBase();
++	if (!mileBase)
++		return 0;
++	auto mileageLocation = (uintptr_t*)(mileBase + 0x280);
+ 
+ 	// Miles path string
+ 	char milepath[0xFF];
+@@ -1215,6 +1264,8 @@ static int saveMileData(char* filepath)
+ 
+ 	// Load the miles file
+ 	FILE* tempFile = fopen(milepath, "wb");
++	if (!tempFile)
++		return 0;
+ 
+ 	// Write the miles data from memory to the miles file
+ 	fwrite(mileageLocation, 1, sizeof(mileageLocation), tempFile);
+@@ -1246,7 +1297,9 @@ static int saveStarData(char* filepath)
+ 	// Save Star Data
+ 
+ 	// Dereference the star pointer
+-	uintptr_t starBase = *(uintptr_t*)((*(uintptr_t*)(imageBasedxplus + 0x1F7D578)) + 0x110);
++	uintptr_t starBase = dxpStarBase();
++	if (!starBase)
++		return 0;
+ 
+ 	// Dumps first 2 bytes from star pointer
+ 	memcpy(starDataDxp + 0x00, (void*)(starBase + 0x248), 0x2);
+@@ -1302,17 +1355,18 @@ static int loadStarData(char* filepath)
+ 			fread(starDataDxp, starSize, 1, starFile);
+ 
+ 			// Dereference the star pointer in the game memory
+-			uintptr_t starBase = *(uintptr_t*)((*(uintptr_t*)(imageBasedxplus + 0x1F7D578)) + 0x110);
+-
+-			// Dumps first 2 bytes from star pointer
+-			memcpy((void*)(starBase + 0x248), starDataDxp + 0x00, 0x2);
+-
+-			// Dumps medal offsets from star pointer, 16 bytes
+-			memcpy((void*)(starBase + 0x254), starDataDxp + 0x04, 0x10);
++			uintptr_t starBase = dxpStarBase();
++			if (starBase)
++			{
++				// Dumps first 2 bytes from star pointer
++				memcpy((void*)(starBase + 0x248), starDataDxp + 0x00, 0x2);
+ 
+-			// Close the stars file
+-			fclose(starFile);
++				// Dumps medal offsets from star pointer, 16 bytes
++				memcpy((void*)(starBase + 0x254), starDataDxp + 0x04, 0x10);
++			}
+ 		}
++		// Close the stars file
++		fclose(starFile);
+ 	}
+ 
+ 	// saveStarData(".\\postloadstars");
+@@ -1354,14 +1408,6 @@ static int loadGameData()
+ 	// Seperate miles / story per car
+ 	if (ToBool(config["Save"]["Save Per Car"]))
+ 	{
+-		// Need to get the hex code for the selected car
+-
+-		// Address where player save data starts
+-		uintptr_t saveDataBase = *(uintptr_t*)(imageBasedxplus + 0x1F7D578);
+-
+-		// Address where the car save data starts
+-		uintptr_t carSaveBase = *(uintptr_t*)(saveDataBase + 0x268);
+-
+ 		// If custom car is set
+ 		if (customCarDxp)
+ 		{
+@@ -1370,8 +1416,11 @@ static int loadGameData()
+ 		}
+ 		else // Custom car is not set
+ 		{
++			uintptr_t carSaveBase = dxpCarBase();
++			if (!carSaveBase)
++				return 0;
+ 			// Add the custom folder to the save path
+-			sprintf(loadPath, "%s\\%08X", loadPath, *(DWORD*)(*(uintptr_t*)(*(uintptr_t*)(imageBasedxplus + 0x1F7D578) + 0x268) + 0x34));
++			sprintf(loadPath, "%s\\%08X", loadPath, *(DWORD*)(carSaveBase + 0x34));
+ 		}
+ 	}
+ 
+@@ -1381,6 +1430,9 @@ static int loadGameData()
+ 	// Sleep for 1 second
+ 	std::this_thread::sleep_for(std::chrono::seconds(1));
+ 
++	if (!dxpSaveBase())
++		return 0;
++
+ 	// Load the car save file
+ 	loadCarData(loadPath);
+ 
+@@ -1434,14 +1486,6 @@ static int SaveGameData()
+ 	// Seperate miles / story per car
+ 	if (ToBool(config["Save"]["Save Per Car"]))
+ 	{
+-		// Need to get the hex code for the selected car
+-
+-		// Address where player save data starts
+-		uintptr_t saveDataBase = *(uintptr_t*)(imageBasedxplus + 0x1F7D578);
+-
+-		// Address where the car save data starts
+-		uintptr_t carSaveBase = *(uintptr_t*)(saveDataBase + 0x268);
+-
+ 		// If custom car is set
+ 		if (customCarDxp)
+ 		{
+@@ -1450,8 +1494,11 @@ static int SaveGameData()
+ 		}
+ 		else // Custom car is not set
+ 		{
++			uintptr_t carSaveBase = dxpCarBase();
++			if (!carSaveBase)
++				return 0;
+ 			// Add the custom folder to the save path
+-			sprintf(savePath, "%s\\%08X", savePath, *(DWORD*)(*(uintptr_t*)(*(uintptr_t*)(imageBasedxplus + 0x1F7D578) + 0x268) + 0x34));
++			sprintf(savePath, "%s\\%08X", savePath, *(DWORD*)(carSaveBase + 0x34));
+ 		}
+ 	}
+ 
+@@ -1745,13 +1792,13 @@ static InitFunction Wmmt5Func([]()
+ 	}
+ 	
+ 	// Get the network adapter ip address from the general settings
+-	std::string networkip = config["General"]["NetworkAdapterIP"];
++	ipaddrdxplusStorage = config["General"]["NetworkAdapterIP"];
+ 
+ 	// If the ip address is not blank
+-	if (!networkip.empty())
++	if (!ipaddrdxplusStorage.empty())
+ 	{
+ 		// Overwrite the default ip address
+-		ipaddrdxplus = networkip.c_str();
++		ipaddrdxplus = ipaddrdxplusStorage.c_str();
+ 	}
+ 
+ 	hookPort = "COM3";
+@@ -1826,6 +1873,15 @@ static InitFunction Wmmt5Func([]()
+ 		injector::MakeNOP(location + 0x33, 2); //patches ip aaddr error(doomer)
+ 	}
+ 
++	// Skip DebugBreak on MFStartup fail when the shared WMMT5 pattern is present
++	{
++		auto mfPat = hook::pattern("48 83 EC 28 33 D2 B9 70 00 02 00 E8 ? ? ? ? 85 C0 79 06");
++		if (mfPat.size() > 0)
++		{
++			injector::WriteMemory<uint8_t>(mfPat.get_first<char>(0x12), 0xEB, true);
++		}
++	}
++
+ 	// Terminal mode is off
+ 	if (!isTerminal)
+ 	{
+-- 
+2.56.1
+

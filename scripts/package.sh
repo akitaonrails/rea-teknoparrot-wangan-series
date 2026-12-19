@@ -10,11 +10,11 @@
 #   both     dist/openparrot/{upstream,wmmt}/{OpenParrot64.dll,OpenParrotLoader64.exe}
 #                                          (MSVC builds, scripts/fetch-sources.sh trees) [OPENPARROT_DIR]
 #            dist/windows/wangan-io.exe    [IO_EXE]
-#   linux    dist/linux/wangan-launcher, dist/linux/lib/*.so* (SDL2) [LINUX_DIR]
+#   linux    dist/linux/wangan-launcher [LINUX_DIR]
 #            dist/linux/libwal_3dxp.so     (scripts/build-wal.sh)
 #            dist/linux/ffmpeg/            (scripts/build-ffmpeg.sh: lib/, CONFIGURE.txt)
-#   windows  dist/windows/wangan-launcher.exe, dist/windows/SDL2.dll,
-#            dist/windows/SDL2-LICENSE.txt [WINDOWS_DIR]
+#   windows  dist/windows/wangan-launcher.exe, dist/windows/libusb-1.0.dll,
+#            dist/windows/libusb-COPYING.txt [WINDOWS_DIR]
 #
 # Layout: the launcher beside components/ (crates/wangan-launcher/src/paths.rs):
 # openparrot/, openparrot-6rr/, io/, art/, and on Linux dxvk/, wal/, pcsx2x6/,
@@ -50,7 +50,7 @@ need="$op/upstream/OpenParrot64.dll $op/upstream/OpenParrotLoader64.exe
 if [ "$os" = linux ]; then
 	need="$need $lin/wangan-launcher $lin/libwal_3dxp.so $lin/ffmpeg/lib/libavformat.so.58"
 else
-	need="$need $win/wangan-launcher.exe $win/SDL2.dll"
+	need="$need $win/wangan-launcher.exe $win/libusb-1.0.dll"
 fi
 for f in $need; do [ -f "$f" ] || die "missing $f - build it first"; done
 
@@ -85,7 +85,6 @@ if [ "$os" = linux ]; then
 		mkdir -p "$out/lib"
 		cp -L "$lin"/lib/*.so* "$out/lib/"
 	fi
-	[ ! -f "$lin/SDL2-copyright.txt" ] || cp "$lin/SDL2-copyright.txt" "$out/licenses/"
 
 	# DXVK
 	mkdir -p "$c/dxvk"
@@ -138,8 +137,8 @@ if [ "$os" = linux ]; then
 	echo "package: $root/dist/pkg/$name.tar.gz"
 else
 	cp "$win/wangan-launcher.exe" "$out/wangan-launcher.exe"
-	cp "$win/SDL2.dll" "$out/"
-	[ ! -f "$win/SDL2-LICENSE.txt" ] || cp "$win/SDL2-LICENSE.txt" "$out/licenses/"
+	cp "$win/libusb-1.0.dll" "$out/"
+	[ ! -f "$win/libusb-COPYING.txt" ] || cp "$win/libusb-COPYING.txt" "$out/licenses/"
 
 	# pcsx2x6 (Wangan R): Windows x64 Qt archive unpacked, Proverb's boot.elf for NM00005
 	mkdir -p "$c/pcsx2x6/app" "$c/pcsx2x6/NM00005"
