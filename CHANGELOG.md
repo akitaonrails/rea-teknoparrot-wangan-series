@@ -6,6 +6,8 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-19
+
 ### Added
 
 - 6-speed H-pattern shifter support (`Gear 1` through `Gear 6` plus neutral on
