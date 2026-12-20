@@ -797,6 +797,7 @@ fn run_in_gamescope(
         use_gamescope,
     );
     let mut cmd = Command::new(&argv[0]);
+    rea_launcher::session::scrub_proxy_env(&mut cmd);
     cmd.args(&argv[1..])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -862,6 +863,7 @@ fn which(program: &str) -> Option<PathBuf> {
 /// the session log (`log`, opened to append).
 fn direct_command(c: &launch::Command, log: &fs::File) -> Result<Command> {
     let mut cmd = Command::new(&c.program);
+    rea_launcher::session::scrub_proxy_env(&mut cmd);
     cmd.args(&c.args)
         .current_dir(&c.cwd)
         .envs(c.env.iter().map(|(k, v)| (k, v)))

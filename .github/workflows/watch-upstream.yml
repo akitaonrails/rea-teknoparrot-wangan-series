@@ -10,6 +10,6 @@ permissions:
 jobs:
   watch:
     permissions: {contents: read, issues: write}
-    uses: akitaonrails/rea-launcher-sdk/.github/workflows/upstream-watch.yml@v0.17.0
+    uses: akitaonrails/rea-launcher-sdk/.github/workflows/upstream-watch.yml@v0.18.0
     with:
       pins: packaging/components.pins

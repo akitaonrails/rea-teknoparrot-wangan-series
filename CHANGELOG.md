@@ -6,6 +6,19 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Updated `rea-launcher-sdk` to `v0.18.0`.
+
+### Fixed
+
+- Scrubbed inherited host `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and
+  `FTP_PROXY` variables (`NO_PROXY=*`) on spawned Linux and Windows game
+  session commands via `rea_launcher::session::scrub_proxy_env` so local
+  ALL.Net / Banapassport / Mucha emulation is never routed through a desktop
+  HTTP proxy
+  ([rea-teknoparrot-initial-d-series#48](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/48)).
+
 ## 0.10.0 - 2026-12-19
 
 ### Added
