@@ -6,6 +6,8 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+## 0.10.2 - 2026-12-21
+
 ### Changed
 
 - Updated `pcsx2x6` (Wangan Midnight R, Linux AppImage and Windows Qt x64
