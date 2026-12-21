@@ -38,7 +38,7 @@ upstream/openparrot-wmmt/  valkyrieasyraf/OpenParrot_WMMT $(sed -n 's/^OPENPARRO
 upstream/wal/              vixen256/WanganArcadeLoader0.5 $(sed -n 's/^WAL_COMMIT=//p' "$root/packaging/sources.sh")
                            + launcher/patches/wal/*.patch (applied)
 upstream/pcsx2x6/          PS2Homebrew-arcade/pcsx2x6 $(sed -n 's/^PCSX2X6_COMMIT=//p' "$root/packaging/sources.sh")
-                           (tag v0.3.0; the package ships its release AppImage unchanged)
+                           (tag v0.4.0; the package ships its release AppImage unchanged)
 upstream/ffmpeg/           FFmpeg 4.4.5 source as released (configure line:
                            launcher/scripts/build-ffmpeg.sh)
 

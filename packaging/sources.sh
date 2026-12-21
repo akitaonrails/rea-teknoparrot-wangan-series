@@ -20,6 +20,6 @@ WAL_REPO=https://github.com/vixen256/WanganArcadeLoader0.5.git
 WAL_COMMIT=d3fc4261ee0ce36c343902d18489a64cac077cf7
 
 # pcsx2x6 for Wangan R: the release AppImage is shipped as built upstream
-# (packaging/components.pins); this tree is its corresponding source (tag v0.3.0)
+# (packaging/components.pins); this tree is its corresponding source (tag v0.4.0)
 PCSX2X6_REPO=https://github.com/PS2Homebrew-arcade/pcsx2x6.git
-PCSX2X6_COMMIT=0da2a65eee9a4cb761aaf28a1c1631e60e9243a3
+PCSX2X6_COMMIT=fceb2af635b0b5ceb1b20925efe01fe7ff88518a

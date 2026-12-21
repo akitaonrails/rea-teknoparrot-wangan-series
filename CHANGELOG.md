@@ -6,6 +6,13 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Updated `pcsx2x6` (Wangan Midnight R, Linux AppImage and Windows Qt x64
+  archive) from `v0.3.0` to `v0.4.0`
+  ([#19](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/19),
+  [#20](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/20)).
+
 ## 0.10.1 - 2026-12-20
 
 ### Changed
