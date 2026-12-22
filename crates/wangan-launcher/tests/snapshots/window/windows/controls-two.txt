@@ -11,8 +11,10 @@ Button "Shift down: LB. Change" @76,544 231x24
 Button "View change: Y. Change" @76,572 231x24
 Button "Intrude (accept a challenger): X. Change" @319,432 231x24
 Button "Insert card: BACK. Change" @319,460 231x24
-Button "Test menu enter: A. Change" @319,488 231x24
-Button "Insert coin: START. Change" @319,516 231x24
+Button "Operator test menu: -. Change" @319,488 231x24
+Button "Service: -. Change" @319,516 231x24
+Button "Test menu enter: A. Change" @319,544 231x24
+Button "Insert coin: START. Change" @319,572 231x24
 Button "Reset" @442,598 120x38
 Meter "Steering" = "-25%" #-25
 Meter "Gas" = "50%" #50
@@ -54,8 +56,10 @@ Button "Shift down: LB. Change" @84,604 224x27
 Button "View change: Y. Change" @84,636 224x27
 Button "Intrude (accept a challenger): X. Change" @322,480 224x27
 Button "Insert card: BACK. Change" @322,511 224x27
-Button "Test menu enter: A. Change" @322,542 224x27
-Button "Insert coin: START. Change" @322,573 224x27
+Button "Operator test menu: -. Change" @322,542 224x27
+Button "Service: -. Change" @322,573 224x27
+Button "Test menu enter: A. Change" @322,604 224x27
+Button "Insert coin: START. Change" @322,636 224x27
 Button "Reset" @426,664 133x42
 Meter "Steering" = "-25%" #-25
 Meter "Gas" = "50%" #50

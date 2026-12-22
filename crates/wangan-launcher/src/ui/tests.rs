@@ -917,7 +917,7 @@ fn rescan_reads_the_folders_again() {
 
 #[test]
 fn the_controls_page_shows_the_pad_layout_and_the_live_buttons() {
-    let bindings = Bindings::new(wangan_core::input::default_pad_map());
+    let bindings = crate::input::default_bindings();
     let v = controls_view(&two_controllers(), 4, &bindings, None);
     assert_eq!(v.lines, [("Gear".to_string(), "4".to_string())]);
     assert_eq!(v.devices[0].name, "Logitech G29 Driving Force Racing Wheel");
@@ -928,6 +928,13 @@ fn the_controls_page_shows_the_pad_layout_and_the_live_buttons() {
     );
     assert!(v.buttons.iter().any(|b| b.key == "intrude" && b.pressed));
     assert!(v.buttons.iter().any(|b| b.key == "view" && !b.pressed));
+    for free in ["Operator test menu", "Service"] {
+        assert!(
+            v.layout.contains(&(free.into(), "-".into())),
+            "{free}: {:?}",
+            v.layout
+        );
+    }
 }
 
 /// The Controls page with a fake pad whose held input is `held`.
@@ -978,6 +985,94 @@ fn a_changed_button_is_saved_and_read_at_the_next_start() {
     assert!(says(&h, "Back to the launcher's pad layout. Saved."));
     let back = crate::input::bindings(&paths, |w| panic!("{w}"));
     assert!(!back.changed());
+}
+
+#[test]
+fn test_and_service_have_free_rows_a_pad_can_take() {
+    // rea-teknoparrot-initial-d-series#54: the cabinet's Test and Service
+    // buttons have no pad default, but the Controls page lists them
+    let t = tempfile::tempdir().unwrap();
+    let mut h = hub(t.path(), SIZE_720, &[]);
+    open_tab(&mut h, Tab::Controls);
+    hold(&mut h, None);
+    assert!(says(&h, "Service: -. Change"));
+    click_button(&mut h, "Operator test menu: -. Change");
+    assert!(says(
+        &h,
+        "Press the pad button or trigger for Operator test menu"
+    ));
+    hold(&mut h, Some(PadInput::LeftStick));
+    hold(&mut h, None);
+    assert!(says(&h, "Operator test menu: L3. Saved."));
+    click_button(&mut h, "Service: -. Change");
+    hold(&mut h, Some(PadInput::RightStick));
+    hold(&mut h, None);
+    assert!(says(&h, "Service: R3. Saved."));
+    let paths = paths_in(t.path());
+    let text = std::fs::read_to_string(paths.controls_file()).unwrap();
+    assert!(
+        text.contains("pad_test = l3") && text.contains("pad_service = r3"),
+        "{text}"
+    );
+    let next = crate::input::bindings(&paths, |w| panic!("{w}"));
+    assert!(next.layout().contains(&("Service".into(), "R3".into())));
+}
+
+#[test]
+fn test_and_service_rows_take_a_wheel_button() {
+    use rea_launcher::wheel::{DeviceId, DeviceState, wizard};
+    let t = tempfile::tempdir().unwrap();
+    let mut h = hub(t.path(), SIZE_720, &[]);
+    let wheel_id = DeviceId {
+        name: "MOZA R3 Racing Wheel".into(),
+        vid: 0x346e,
+        pid: 0x0005,
+        guid: "030000006e3400000500000011010000".into(),
+    };
+    let resting = DeviceState {
+        axes: vec![0, 0, -32768, 32767],
+        buttons: vec![false; 32],
+    };
+    let profile = WheelProfile::guess(
+        wheel_id.clone(),
+        &resting,
+        Some((Button::GearUp, Button::GearDown)),
+    );
+    h.state_mut().backend_mut().fake.snapshot = Some(Snapshot {
+        devices: vec![DeviceInfo {
+            name: "MOZA R3 Racing Wheel".into(),
+            kind: Kind::Wheel,
+            haptic: true,
+        }],
+        driver: Some(0),
+        ..Snapshot::default()
+    });
+    h.state_mut().backend_mut().fake.wheel_state = Some((profile, vec![(wheel_id, resting)]));
+    open_tab(&mut h, Tab::Controls);
+    assert!(says(&h, "Operator test menu: -. Change"));
+    click_button(&mut h, "Service: -. Change");
+    h.run_steps((wizard::WARM_UP_TICKS as usize) + 2);
+    h.state_mut()
+        .backend_mut()
+        .fake
+        .wheel_state
+        .as_mut()
+        .unwrap()
+        .1[0]
+        .1
+        .buttons[20] = true;
+    h.run_steps(2);
+    assert!(says(&h, "Service: BUTTON 21. Saved."));
+    let paths = paths_in(t.path());
+    let ini = std::fs::read_to_string(paths.wheel_file()).unwrap();
+    let saved = WheelProfile::<Button>::from_cfg(&ini).unwrap();
+    assert!(
+        saved
+            .buttons
+            .iter()
+            .any(|&(b, bind)| b == Button::Service && bind.button == 20),
+        "{ini}"
+    );
 }
 
 #[test]

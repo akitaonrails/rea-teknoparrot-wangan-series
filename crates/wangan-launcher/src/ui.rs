@@ -158,7 +158,7 @@ impl Wangan {
             input,
             pad: PadNav::with_repeat(Duration::from_millis(400), Duration::from_millis(120)),
             shifter: RefCell::default(),
-            bindings: Bindings::new(wangan_core::input::default_pad_map()),
+            bindings: crate::input::default_bindings(),
             wheel_rebind: None,
             #[cfg(test)]
             fake: tests::Fake::default(),

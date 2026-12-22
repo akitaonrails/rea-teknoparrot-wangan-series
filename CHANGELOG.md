@@ -6,6 +6,27 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Added
+
+- The Controls page lists the cabinet's **Operator test menu** and
+  **Service** buttons (no default pad input, shown as `-`), so they can be
+  bound to a spare pad input, a wheel button or a USB button box. The
+  binding reaches Maximum Tune 3, 3DX+ (WanganArcadeLoader's input block),
+  5, 5DX+, 6, 6R and 6RR (the I/O board) and Maximum Tune 1 (the Chihiro
+  state, once it plays); Wangan Midnight R keeps pcsx2x6's own keys, F1 and
+  F2 (rea-teknoparrot-initial-d-series#54).
+
+### Changed
+
+- Updated `rea-launcher-sdk` to `v0.19.0`.
+
+### Fixed
+
+- Windows: DirectInput wheels (such as the Moza R3) are seen again and get
+  force feedback; since `0.10.0` (SDK `v0.17.0`) the Windows build's SDL3
+  lacked its DirectInput8 backend and said "No controller found"
+  (rea-teknoparrot-initial-d-series#53).
+
 ## 0.10.2 - 2026-12-21
 
 ### Changed

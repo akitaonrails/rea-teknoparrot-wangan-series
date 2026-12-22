@@ -141,6 +141,12 @@ Pro Controller over USB).
 | Back | Insert card |
 | Start | Insert coin (6RR plays on credits) |
 | A | Test menu enter |
+| (none) | Operator test / Service |
+
+The cabinet's **Operator test** and **Service** buttons have no pad button
+by default; their rows on the Controls page show `-` until you bind them to
+a spare pad input, a wheel button or a USB button box. They reach Maximum
+Tune 3, 3DX+, 5, 5DX+, 6, 6R and 6RR (and Maximum Tune 1 once it plays).
 
 ### Keyboard
 
@@ -171,8 +177,9 @@ unbinds an action).
 
 Wangan Midnight R runs in pcsx2x6, which reads the pad itself: left stick,
 RT/LT, RB/LB and Y as above, Back inserts a coin, Start is Start, Escape
-quits. Keyboard: arrows to drive, 5 coin, 1 Start, E/Q shift, V view. The
-dead zone and wheel handling don't apply to it yet.
+quits. Keyboard: arrows to drive, 5 coin, 1 Start, E/Q shift, V view, F1
+operator test, F2 service. The dead zone, wheel handling and the Controls
+page's bindings (Operator test and Service included) don't apply to it yet.
 
 ## Cards and saves
 

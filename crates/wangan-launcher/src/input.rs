@@ -18,21 +18,27 @@ use rea_launcher::hub::HubPaths;
 use rea_launcher::hub::bindings::Bindings;
 use rea_launcher::wheel::KeyMap;
 use rea_launcher_native::feeder::{Frame, InputService, Wire};
-use wangan_core::input::{Button, Translator, apply_default_h_shifter, default_pad_map};
+use wangan_core::input::{Button, Translator, UNBOUND, apply_default_h_shifter, default_pad_map};
 use wangan_jvs::controls::Cabinet;
 use wangan_jvs::shared::QUIT;
+
+/// The cabinet's pad layout with its free [`UNBOUND`] rows (Test,
+/// Service), before the player changes anything.
+pub fn default_bindings() -> Bindings<Button> {
+    Bindings::with_unbound(default_pad_map(), UNBOUND)
+}
 
 /// The player's pad layout: the cabinet's, with the changes saved in the
 /// data folder's `controls.cfg`. A file that can't be read leaves the
 /// cabinet's layout, and `warn` hears why.
 pub fn bindings(paths: &HubPaths, warn: impl FnOnce(&str)) -> Bindings<Button> {
     let file = paths.controls_file();
-    Bindings::load(&file, default_pad_map()).unwrap_or_else(|e| {
+    Bindings::load_with_unbound(&file, default_pad_map(), UNBOUND).unwrap_or_else(|e| {
         warn(&format!(
             "{}: {e}; the default pad layout is used",
             file.display()
         ));
-        Bindings::new(default_pad_map())
+        default_bindings()
     })
 }
 
@@ -186,7 +192,7 @@ fn write_front(f: &File, b: &[u8]) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rea_launcher::wheel::{Control, Controls};
+    use rea_launcher::wheel::{Control, Controls, PadInput, PadSettings, PadState, read_pad};
     use wangan_jvs::shared::Snapshot;
 
     fn frame(buttons: u32, steer: f32) -> Frame {
@@ -246,10 +252,72 @@ mod tests {
         assert!(sink.write_all(b"abc\n").is_err());
     }
 
+    /// The block bytes the game reads for one pad state, read through
+    /// `bindings` the way the input thread reads it.
+    fn block_for(bindings: &Bindings<Button>, pad: &PadState) -> Snapshot {
+        let read = read_pad(&PadSettings::new(bindings.map().clone()), pad, None);
+        let line = Block::boxed(Cabinet::Wmmt5).encode(&Frame {
+            controls: read,
+            ..Frame::default()
+        });
+        let mut bytes = decode(line.trim_end().as_bytes()).unwrap();
+        bytes.resize(wangan_jvs::shared::SIZE, 0);
+        Snapshot::decode(&bytes).unwrap()
+    }
+
+    /// The Controls page row named `label`.
+    fn row(bindings: &Bindings<Button>, label: &str) -> usize {
+        bindings
+            .layout()
+            .iter()
+            .position(|(what, _)| what == label)
+            .unwrap_or_else(|| panic!("no {label:?} row in {:?}", bindings.layout()))
+    }
+
+    #[test]
+    fn test_and_service_bound_on_the_controls_page_reach_the_games_block() {
+        let t = tempfile::tempdir().unwrap();
+        let paths = HubPaths {
+            data: t.path().into(),
+            components: t.path().join("c"),
+            dev_assets: None,
+        };
+        let file = paths.controls_file();
+        let mut b = default_bindings();
+        let test = row(&b, Button::Test.label());
+        let service = row(&b, Button::Service.label());
+        assert_eq!((&*b.layout()[test].1, &*b.layout()[service].1), ("-", "-"));
+        assert!(b.rebindable().contains(&test) && b.rebindable().contains(&service));
+        b.rebind_saved(test, PadInput::LeftStick, &file).unwrap();
+        b.rebind_saved(service, PadInput::RightStick, &file)
+            .unwrap();
+
+        // what a later start reads back from controls.cfg
+        let b = bindings(&paths, |w| panic!("{w}"));
+
+        let idle = block_for(&b, &PadState::default());
+        assert_eq!((idle.special, idle.players[0][0] & 0x40), (0, 0));
+        let pressed = block_for(
+            &b,
+            &PadState {
+                left_stick: true,
+                right_stick: true,
+                ..PadState::default()
+            },
+        );
+        // JVS switches as the I/O board (MT5–6RR) and the WAL block patch
+        // (MT3/3DX+) read them: Test = special bit 7, Service = P1 byte 0 0x40
+        assert_eq!(pressed.special & 0x80, 0x80, "Test");
+        assert_eq!(pressed.players[0][0] & 0x40, 0x40, "Service");
+        // and the Chihiro state (MT1): Test 0x01, Service 0x40
+        let chihiro = wangan_jvs::chihiro::control(&pressed);
+        assert_eq!(chihiro & 0x41, 0x41, "{chihiro:#x}");
+    }
+
     #[test]
     fn controls_cfg_key_overrides_parse_on_top_of_cabinet_defaults() {
         use rea_launcher::wheel::{Action, Key};
-        let b = Bindings::new(default_pad_map());
+        let b = default_bindings();
         assert!(custom_key_map("pad_coin = start\n", &b).is_none());
         let map = custom_key_map("key_accel = rshift\nkey_view = c\n", &b).unwrap();
         assert_eq!(
