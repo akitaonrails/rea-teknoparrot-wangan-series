@@ -6,6 +6,8 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+## 0.11.0 - 2026-12-22
+
 ### Added
 
 - The Controls page lists the cabinet's **Operator test menu** and
