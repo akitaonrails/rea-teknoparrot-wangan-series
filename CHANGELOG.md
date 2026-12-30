@@ -6,6 +6,27 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+## 0.11.1 - 2026-12-30
+
+### Changed
+
+- Updated `rea-launcher-sdk` from `v0.19.0` to `v0.21.1`.
+- Updated `pcsx2x6` (Wangan Midnight R, Linux AppImage and Windows Qt x64
+  archive) from `v0.4.0` to `v0.4.2`, adding Namco UE PCB (AN986 USB-Ethernet)
+  netplay support
+  ([#21](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/21),
+  [#22](https://github.com/akitaonrails/rea-teknoparrot-wangan-series/issues/22)).
+
+### Fixed
+
+- Windows DirectInput8 wheels: refreshed joystick axes immediately after
+  opening devices in `Devices::scan`, corrected Thrustmaster T300RS default
+  shift paddle indices, rendered hub overlays in foreground areas so error
+  dialogs always dismiss on click, and skipped Linux-only blocked first games
+  on Windows startup (`rea-launcher-sdk` `v0.21.0` / `v0.21.1`;
+  [rea-teknoparrot-sega-series#17](https://github.com/akitaonrails/rea-teknoparrot-sega-series/issues/17),
+  [rea-teknoparrot-initial-d-series#57](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/57)).
+
 ## 0.11.0 - 2026-12-22
 
 ### Added

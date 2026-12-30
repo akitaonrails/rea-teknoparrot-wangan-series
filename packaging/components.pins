@@ -24,11 +24,11 @@ wine https://github.com/Kron4ek/Wine-Builds/releases/download/11.23/wine-11.23-a
 # distributions no longer have; scripts/build-ffmpeg.sh builds them.
 ffmpeg https://ffmpeg.org/releases/ffmpeg-4.4.5.tar.xz f9514e0d3515aee5a271283df71636e1d1ff7274b15853bcd84e144be416ab07 mirror
 
-# pcsx2x6 v0.4.0 (GPL-3.0), PS2Homebrew-arcade's PCSX2 fork for the Namco
+# pcsx2x6 v0.4.2 (GPL-3.0), PS2Homebrew-arcade's PCSX2 fork for the Namco
 # System 246 (Wangan Midnight R). On Linux the AppImage is extracted into
 # components/pcsx2x6/app; on Windows the Qt x64 7z archive is unpacked there.
-pcsx2x6 https://github.com/PS2Homebrew-arcade/pcsx2x6/releases/download/v0.4.0/pcsx2x6-v0.4.0-linux-appimage-x64-Qt.AppImage cf216348c91b08b9ccf849887186b02c7accbcba0e1782df481429ffa12c00ee mirror
-pcsx2x6-win https://github.com/PS2Homebrew-arcade/pcsx2x6/releases/download/v0.4.0/pcsx2x6-v0.4.0-windows-x64-Qt.7z 91ec48f3deab1aaab92f1353070b2f4cd6dbf3cdb3e36bc2a152af13cf18ca6b mirror
+pcsx2x6 https://github.com/PS2Homebrew-arcade/pcsx2x6/releases/download/v0.4.2/pcsx2x6-v0.4.2-linux-appimage-x64-Qt.AppImage d820ff6648f9c9bcaa110e2bcda924c8760902dd651862a2cb0dda550614a1df mirror
+pcsx2x6-win https://github.com/PS2Homebrew-arcade/pcsx2x6/releases/download/v0.4.2/pcsx2x6-v0.4.2-windows-x64-Qt.7z a33e087b433720592aabd9b9044d23d7e85758cf2b4614202122b4c6c094c6e4 mirror
 
 # Proverb (AFL-3.0), pcsx2x6's homebrew boot loader: only bin/NM00005/boot.elf
 # is taken (components/pcsx2x6/NM00005/boot.elf). The nightly asset may be

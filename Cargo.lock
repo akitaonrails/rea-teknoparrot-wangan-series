@@ -1994,8 +1994,8 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 
 [[package]]
 name = "rea-launcher"
-version = "0.19.0"
-source = "git+https://github.com/akitaonrails/rea-launcher-sdk?tag=v0.19.0#f1fa119e24e3acf5e69426fd23edb08cd91fa713"
+version = "0.21.1"
+source = "git+https://github.com/akitaonrails/rea-launcher-sdk?tag=v0.21.1#7e910d9c6374456defcd824c6ab4b96d762610fc"
 dependencies = [
  "junction",
  "sha2",
@@ -2003,13 +2003,13 @@ dependencies = [
 
 [[package]]
 name = "rea-launcher-build"
-version = "0.19.0"
-source = "git+https://github.com/akitaonrails/rea-launcher-sdk?tag=v0.19.0#f1fa119e24e3acf5e69426fd23edb08cd91fa713"
+version = "0.21.1"
+source = "git+https://github.com/akitaonrails/rea-launcher-sdk?tag=v0.21.1#7e910d9c6374456defcd824c6ab4b96d762610fc"
 
 [[package]]
 name = "rea-launcher-native"
-version = "0.19.0"
-source = "git+https://github.com/akitaonrails/rea-launcher-sdk?tag=v0.19.0#f1fa119e24e3acf5e69426fd23edb08cd91fa713"
+version = "0.21.1"
+source = "git+https://github.com/akitaonrails/rea-launcher-sdk?tag=v0.21.1#7e910d9c6374456defcd824c6ab4b96d762610fc"
 dependencies = [
  "libc",
  "rea-launcher",
@@ -2019,8 +2019,8 @@ dependencies = [
 
 [[package]]
 name = "rea-launcher-ui"
-version = "0.19.0"
-source = "git+https://github.com/akitaonrails/rea-launcher-sdk?tag=v0.19.0#f1fa119e24e3acf5e69426fd23edb08cd91fa713"
+version = "0.21.1"
+source = "git+https://github.com/akitaonrails/rea-launcher-sdk?tag=v0.21.1#7e910d9c6374456defcd824c6ab4b96d762610fc"
 dependencies = [
  "eframe",
  "egui_kittest",
@@ -2031,8 +2031,8 @@ dependencies = [
 
 [[package]]
 name = "rea-launcher-win32"
-version = "0.19.0"
-source = "git+https://github.com/akitaonrails/rea-launcher-sdk?tag=v0.19.0#f1fa119e24e3acf5e69426fd23edb08cd91fa713"
+version = "0.21.1"
+source = "git+https://github.com/akitaonrails/rea-launcher-sdk?tag=v0.21.1#7e910d9c6374456defcd824c6ab4b96d762610fc"
 dependencies = [
  "rea-launcher",
  "windows-sys 0.61.2",
@@ -2648,7 +2648,7 @@ dependencies = [
 
 [[package]]
 name = "wangan-core"
-version = "0.11.0"
+version = "0.11.1"
 dependencies = [
  "rea-launcher",
  "sha1",
@@ -2659,7 +2659,7 @@ dependencies = [
 
 [[package]]
 name = "wangan-io"
-version = "0.11.0"
+version = "0.11.1"
 dependencies = [
  "wangan-jvs",
  "windows-sys 0.61.2",
@@ -2667,11 +2667,11 @@ dependencies = [
 
 [[package]]
 name = "wangan-jvs"
-version = "0.11.0"
+version = "0.11.1"
 
 [[package]]
 name = "wangan-launcher"
-version = "0.11.0"
+version = "0.11.1"
 dependencies = [
  "anyhow",
  "eframe",
